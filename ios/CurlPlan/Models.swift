@@ -70,6 +70,8 @@ struct Stop: Identifiable, Hashable {
     var here: Bool = false
     let x: Double
     let y: Double
+    let lat: Double
+    let lng: Double
     var big: Bool = false
     var plus: String? = nil
     let iceSpeed: String
@@ -78,6 +80,118 @@ struct Stop: Identifiable, Hashable {
     let iceRec: String
     let games: [GameLine]
     let met: [String]
+    var city: String = ""
+    /// Set when this stop is a club from the directory rather than a seeded sample stop.
+    var dir: DirectoryClub? = nil
+}
+
+// MARK: - Club directory (data/curling-clubs.json via scripts/gen-seed.js)
+
+struct DirectoryClub: Identifiable, Hashable, Codable {
+    let id: String
+    let name: String
+    let city: String
+    let state: String
+    let region: String
+    let association: String
+    let iceType: String
+    let sheets: Int
+    let yearFounded: Int
+    let venue: String
+    let address: String
+    let lat: Double
+    let lng: Double
+}
+
+enum ClubDirectory {
+    static let stateCodes: [String: String] = [
+        "Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO",
+        "Connecticut": "CT", "Delaware": "DE", "District of Columbia": "DC", "Florida": "FL", "Georgia": "GA",
+        "Hawaii": "HI", "Idaho": "ID", "Illinois": "IL", "Indiana": "IN", "Iowa": "IA", "Kansas": "KS",
+        "Kentucky": "KY", "Louisiana": "LA", "Maine": "ME", "Maryland": "MD", "Massachusetts": "MA",
+        "Michigan": "MI", "Minnesota": "MN", "Mississippi": "MS", "Missouri": "MO", "Montana": "MT",
+        "Nebraska": "NE", "Nevada": "NV", "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM",
+        "New York": "NY", "North Carolina": "NC", "North Dakota": "ND", "Ohio": "OH", "Oklahoma": "OK",
+        "Oregon": "OR", "Pennsylvania": "PA", "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD",
+        "Tennessee": "TN", "Texas": "TX", "Utah": "UT", "Vermont": "VT", "Virginia": "VA", "Washington": "WA",
+        "West Virginia": "WV", "Wisconsin": "WI", "Wyoming": "WY",
+    ]
+    private static let byID: [String: DirectoryClub] = Dictionary(Clubs.directory.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+
+    static var all: [DirectoryClub] { Clubs.directory }
+    static func club(_ id: String?) -> DirectoryClub? { id.flatMap { byID[$0] } }
+    static func stateAbbr(_ name: String) -> String { stateCodes[name] ?? String(name.prefix(2)).uppercased() }
+
+    /// "Kamloops Curling Club" -> "Kamloops" (mirrors the web clubShort).
+    static func shortName(_ club: String) -> String {
+        let short = club.replacingOccurrences(of: #"\s+(Curling Club|CC)$"#, with: "", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? club : short
+    }
+
+    /// Three-letter code from a club name: "Jersey Pinelands Curling Club" -> "JPC".
+    static func code(_ name: String) -> String {
+        let skip: Set<String> = ["the", "of", "and", "curling", "club", "cc", "association", "center", "centre"]
+        let cleaned = String(name.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : " " })
+        let words = cleaned.split(separator: " ").map(String.init).filter { !skip.contains($0.lowercased()) }
+        let code = words.count >= 2 ? words.prefix(3).compactMap { $0.first.map(String.init) }.joined()
+            : String((words.first ?? name).prefix(3))
+        return code.uppercased()
+    }
+
+    /// Clubs whose name, city, state, venue or region contain every search term.
+    static func search(_ query: String) -> [DirectoryClub] {
+        let terms = query.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !terms.isEmpty else { return [] }
+        return all.filter { c in
+            let hay = [c.name, c.city, c.state, stateAbbr(c.state), c.venue, c.region].joined(separator: " ").lowercased()
+            return terms.allSatisfy { hay.contains($0) }
+        }
+    }
+
+    /// A directory club presented as a stop. It carries no sample games, people or record.
+    static func stop(_ c: DirectoryClub) -> Stop {
+        Stop(id: c.id, code: code(c.name), name: c.name, club: c.name, prov: stateAbbr(c.state),
+             dates: "", record: "—", x: 0, y: 0, lat: c.lat, lng: c.lng,
+             iceSpeed: "—", iceSpeedSec: "—", iceCurl: "—", iceRec: "—",
+             games: [], met: [], city: c.city, dir: c)
+    }
+}
+
+// MARK: - Device profile (onboarding)
+
+/// A device profile is not an account: a name, position, experience and home club
+/// kept on this device only. It never carries an email, password or token.
+struct DeviceProfile: Codable, Hashable {
+    static let positions = ["Skip", "Vice", "Second", "Lead"]
+    static let experience = ["First season", "A few years", "Veteran"]
+
+    var name: String
+    var role: String
+    var exp: String
+    var clubId: String?
+
+    /// Mirrors the web cleanProfile: trims the name, rejects an empty one, and
+    /// drops unknown positions, experience levels and club IDs.
+    static func cleaned(name: String, role: String, exp: String, clubId: String?) -> DeviceProfile? {
+        let trimmed = name.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        guard !trimmed.isEmpty else { return nil }
+        return DeviceProfile(name: String(trimmed.prefix(60)),
+                             role: positions.contains(role) ? role : "Skip",
+                             exp: experience.contains(exp) ? exp : "A few years",
+                             clubId: ClubDirectory.club(clubId)?.id)
+    }
+
+    var cleaned: DeviceProfile? { DeviceProfile.cleaned(name: name, role: role, exp: exp, clubId: clubId) }
+}
+
+/// Season-map totals, as the web seasonMapStats.
+struct SeasonMapStats: Equatable {
+    let clubs: Int
+    let regions: Int
+    let regionLabel: String
+    let km: String
+    let met: Int
 }
 
 struct EventPlanning: Codable, Hashable {
@@ -269,7 +383,8 @@ struct Account: Identifiable, Codable, Hashable {
 }
 
 struct AuthState: Codable {
-    var session: String? = nil     // Demo or cached account ID; backend authentication is not persisted.
+    var session: String? = nil     // "demo", "local" (device profile) or a backend account ID; backend authentication is not persisted.
+    var profile: DeviceProfile? = nil
 }
 
 // Composer drafts are private local state, separate from published posts.
@@ -410,7 +525,10 @@ final class Store: ObservableObject {
     var allPosts: [Post] { state.posts + Seed.feed }
 
     func curler(_ id: String) -> Curler? { curlers.first { $0.id == id } }
-    func stop(_ id: String) -> Stop? { stops.first { $0.id == id } }
+    /// Seeded sample stops first, then any club in the directory.
+    func stop(_ id: String) -> Stop? {
+        stops.first { $0.id == id } ?? ClubDirectory.club(id).map(ClubDirectory.stop)
+    }
     func spiel(_ id: String) -> Spiel? { spiels.first { $0.id == id } }
 
     var recentStops: [Stop] { Seed.recentStopIDs.compactMap { stop($0) } }
@@ -421,16 +539,156 @@ final class Store: ObservableObject {
 
     // MARK: Identity
 
+    static let localSession = "local"
+
     func currentUser() -> Account? {
         if auth.session == "demo" { return .demo }
+        if auth.session == Store.localSession, let p = auth.profile {
+            let c = ClubDirectory.club(p.clubId)
+            return Account(id: Store.localSession, name: p.name, club: c?.name ?? "No home club yet",
+                           role: p.role, prov: c.map { ClubDirectory.stateAbbr($0.state) } ?? "")
+        }
         return backendIdentity?.id == auth.session ? backendIdentity : nil
     }
     var isSignedIn: Bool { currentUser() != nil }
     var isRealAccount: Bool { currentUser().map { !$0.isDemo } ?? false }
+    /// The season lives only on this device (onboarding profile), not in an account.
+    var isLocalSeason: Bool { auth.session == Store.localSession && auth.profile != nil }
+    /// The last onboarding profile, kept after sign-out so setup can prefill it.
+    var deviceProfile: DeviceProfile? { auth.profile }
     var me: MeInfo {
         guard isRealAccount, let account = currentUser() else { return Seed.me }
-        return MeInfo(name: account.name, initials: Store.initials(account.name), role: account.role,
-                      club: account.club, prov: account.prov, season: "Your season", stats: derivedStats())
+        let initials = Store.initials(account.name)
+        return MeInfo(name: account.name, initials: initials == "··" ? "ME" : initials, role: account.role,
+                      club: account.club, prov: account.prov,
+                      season: isLocalSeason ? "Season \(Store.seasonLabel()) · on this device" : "Your season",
+                      stats: derivedStats())
+    }
+
+    /// Finish onboarding: the profile stays on this device and opens its own season bucket.
+    func startLocalSeason(_ profile: DeviceProfile) {
+        guard let clean = profile.cleaned else { return }
+        backendIdentity = nil
+        auth.profile = clean
+        setSession(Store.localSession)
+    }
+
+    /// Onboarding restore: the backup names its session (demo or this device's
+    /// season). A failed check leaves the device signed out and unchanged.
+    func restoreOnboardingBackup(_ data: Data, profile: DeviceProfile?) throws {
+        guard data.count <= 5_000_000 else { throw BackupError.invalid }
+        struct Header: Decodable { let format: String; let account: String }
+        guard let header = try? JSONDecoder().decode(Header.self, from: data), header.format == "curlplan-ios",
+              header.account == "demo" || header.account == Store.localSession else { throw BackupError.invalid }
+        let before = auth
+        let clean = profile?.cleaned
+        if header.account == Store.localSession {
+            guard let clean else { throw BackupError.invalid }
+            auth.profile = clean
+        }
+        backendIdentity = nil
+        setSession(header.account)
+        do { try restoreBackup(data) } catch {
+            auth = before
+            state = Store.loadState(key: stateKey)
+            throw error
+        }
+    }
+
+    // MARK: Season map + home ice
+
+    /// The curling season turns over in August: Dec 2026 is "2026–27".
+    static func seasonLabel(_ date: Date = Date()) -> String {
+        let cal = Calendar(identifier: .gregorian)
+        let y = cal.component(.year, from: date), m = cal.component(.month, from: date)
+        let start = m >= 8 ? y : y - 1
+        return "\(start)–\(String(String(start + 1).suffix(2)))"
+    }
+
+    /// The club the passport is anchored to: your directory home ice, or the demo's.
+    func homeStop() -> Stop? {
+        if isLocalSeason { return ClubDirectory.club(auth.profile?.clubId).map(ClubDirectory.stop) }
+        if isRealAccount { return nil }
+        let home = ClubDirectory.shortName(Seed.me.club)
+        return stops.first { ClubDirectory.shortName($0.club) == home }
+    }
+
+    private static let seasonMonths = ["AUG", "SEP", "OCT", "NOV", "DEC", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL"]
+    private static func monthRank(_ stop: Stop) -> Int {
+        seasonMonths.firstIndex(of: String(stop.dates.prefix(3)).uppercased()) ?? 99
+    }
+    private func firstVisitAt(_ id: String) -> Double { visits(id).map(\.at).min() ?? .infinity }
+
+    /// Map stops in travel order: home first, then the season as it happened.
+    func mapStops() -> [Stop] {
+        var list: [Stop] = []
+        func add(_ s: Stop?) { if let s, !list.contains(where: { $0.id == s.id }) { list.append(s) } }
+        if isRealAccount {
+            add(homeStop())
+            visitedStops().map(\.stop).sorted { firstVisitAt($0.id) < firstVisitAt($1.id) }.forEach(add)
+            return list
+        }
+        stops.enumerated().sorted { a, b in
+            let ra = Store.monthRank(a.element), rb = Store.monthRank(b.element)
+            return ra == rb ? a.offset < b.offset : ra < rb
+        }.forEach { add($0.element) }
+        return list
+    }
+
+    static func kmBetween(_ a: Stop, _ b: Stop) -> Double {
+        let r = Double.pi / 180
+        let dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r
+        let h = sin(dLat / 2) * sin(dLat / 2) + cos(a.lat * r) * cos(b.lat * r) * sin(dLng / 2) * sin(dLng / 2)
+        return 2 * 6371 * asin(min(1, sqrt(h)))
+    }
+
+    func seasonMapStats(_ list: [Stop]) -> SeasonMapStats {
+        var regions = Set<String>(), met = Set<String>(), km = 0.0
+        for (i, s) in list.enumerated() {
+            if !s.prov.isEmpty { regions.insert(s.prov) }
+            met.formUnion(s.met)
+            if i > 0 { km += Store.kmBetween(list[i - 1], s) }
+        }
+        let kmText = km >= 1000 ? String(format: "%.1fk", km / 1000) : String(Int(km.rounded()))
+        return SeasonMapStats(clubs: list.count, regions: regions.count,
+                              regionLabel: list.contains { $0.dir != nil } ? "STATES" : "PROV",
+                              km: kmText, met: met.count)
+    }
+
+    /// A stop's record is a win when it reads like "2–0" with more wins than losses.
+    static func recordWins(_ stop: Stop) -> Bool {
+        let parts = stop.record.split(whereSeparator: { $0 == "–" || $0 == "-" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, let w = Int(parts[0]), let l = Int(parts[1]) else { return false }
+        return w > l
+    }
+
+    func latestIceRead(_ stopID: String) -> IceReadEntry? { iceReads(stopID).first }
+
+    // MARK: Club follows + reviews
+
+    static func clubFollowKey(_ id: String) -> String { "club:" + id }
+    func isFollowingClub(_ id: String) -> Bool { state.follows[Store.clubFollowKey(id)] ?? false }
+    func toggleFollowClub(_ id: String) { state.follows[Store.clubFollowKey(id)] = !isFollowingClub(id) }
+
+    struct ClubReview: Identifiable {
+        let id: String
+        let local: ReviewEntry?
+        let post: Post?
+        let stars: Int
+        let note: String
+    }
+
+    /// Every review of this club: your local ones first, then Locker posts that name it.
+    func clubReviews(_ stop: Stop) -> [ClubReview] {
+        let key = ClubDirectory.shortName(stop.club).lowercased()
+        let mine = reviews(stop.id).map {
+            ClubReview(id: "local-" + $0.id.uuidString, local: $0, post: nil, stars: max(1, min(5, $0.stars)), note: $0.note)
+        }
+        let posts = allPosts.filter { $0.kind == .review && ClubDirectory.shortName($0.club ?? "").lowercased() == key }.map {
+            ClubReview(id: "post-" + $0.id, local: nil, post: $0, stars: max(0, min(5, $0.stars ?? 0)), note: $0.note ?? "")
+        }
+        return mine + posts
     }
 
     /// Personal telemetry comes only from the current local log, including demo additions.
@@ -934,7 +1192,10 @@ final class Store: ObservableObject {
     private static func loadAuth(_ key: String) -> AuthState {
         guard let d = Store.defaults.data(forKey: key),
               let decoded = try? JSONDecoder().decode(AuthState.self, from: d) else { return AuthState() }
-        let sanitized = AuthState(session: decoded.session == "demo" ? "demo" : nil)
+        let profile = decoded.profile?.cleaned
+        let session = decoded.session == "demo" ? "demo"
+            : (decoded.session == Store.localSession && profile != nil ? Store.localSession : nil)
+        let sanitized = AuthState(session: session, profile: profile)
         if let replacement = try? JSONEncoder().encode(sanitized) {
             Store.defaults.set(replacement, forKey: key)
         }

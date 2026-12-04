@@ -190,6 +190,29 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/curlplan-ui-standard.xcresult" \
             -only-testing:CurlPlanUITests/CurlPlanJourneyUITests/testDemoTabsDetailsAndRelaunch \
             CODE_SIGNING_ALLOWED=NO
+      - name: Drive onboarding, club tabs and season map
+        if: always() && steps.devices.outcome == 'success'
+        shell: bash
+        run: |
+          xcrun simctl shutdown '${{ steps.devices.outputs.standard }}' || true
+          xcrun simctl erase '${{ steps.devices.outputs.standard }}'
+          xcodebuild test \
+            -project ios/CurlPlan.xcodeproj \
+            -scheme CurlPlan \
+            -destination 'platform=iOS Simulator,id=${{ steps.devices.outputs.standard }}' \
+            -resultBundlePath "$RUNNER_TEMP/curlplan-ui-onboarding.xcresult" \
+            -only-testing:CurlPlanUITests/CurlPlanJourneyUITests/testOnboardingHomeClubAndSeasonMap \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Export onboarding screenshots
+        if: always() && steps.devices.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/curlplan-onboarding-shots"
+          xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/curlplan-ui-onboarding.xcresult" \
+            --output-path "$RUNNER_TEMP/curlplan-onboarding-shots"
+          ls -la "$RUNNER_TEMP/curlplan-onboarding-shots"
       - name: Drive small iPhone screenflow
         shell: bash
         run: |
@@ -273,5 +296,6 @@ jobs:
             ${{ runner.temp }}/curlplan-large-type-*.xcresult
             ${{ runner.temp }}/curlplan-accessibility-*.xcresult
             ${{ runner.temp }}/curlplan-passport-controls-*.xcresult
+            ${{ runner.temp }}/curlplan-onboarding-shots
           if-no-files-found: warn
           retention-days: 7

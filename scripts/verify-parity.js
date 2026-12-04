@@ -34,6 +34,14 @@ const CAPABILITIES = [
   { name: "Functional search (Locker+Roster)", web: ["function lockerPosts(", "function rosterRows("], ios: ["func postMatches(", "SearchField"] },
   { name: "Create spiel / curler",            web: ["function submitNewSpiel(", "function submitNewCurler("], ios: ["func addSpiel(", "func addCurler(", "NewSpielSheet", "NewCurlerSheet"] },
   { name: "Following / Discover filter",       web: ["lockerTab", 'data-action="locker-tab"'], ios: ["lockerTab", "enum LockerTab"] },
+  { name: "Onboarding (device-only profile)",  web: ["function obWelcome(", "function obHome(", "function obStart(", "function obLook(", "function obDone(", "function cleanProfile("],
+    ios: ["OnboardingWelcome", "OnboardingDone", "func startLocalSeason(", "struct DeviceProfile", "func restoreOnboardingBackup("],
+    webAbsent: ['type="password"', 'type="email"'], iosAbsent: ["SecureField("] },
+  { name: "Generated club directory",         web: ["var CLUB_DIRECTORY", "function searchClubs("], ios: ["static let directory: [DirectoryClub]", "static func search("] },
+  { name: "Season map (filters, route, stop sheet)", web: ["function viewMap(", "function mapStopVisible(", "function mapRouteSVG(", "function mapStopSheet(", "function mapStops("],
+    ios: ["struct SeasonMapView", "enum Filter", "enum RouteMode", "func stopSheet(", "func mapStops("] },
+  { name: "Club page tabs + club follow",     web: ["function clubTabs(", '"community"', "function isFollowingClub(", "function clubReviews("],
+    ios: ["enum ClubTab", "case overview, ice, community", "func isFollowingClub(", "func clubReviews("] },
   { name: "Demo state scoping",               web: ["storeKey(", "curlplan-hifi-state-v1"],  ios: ["stateKey", "cp.state.v2"] },
 ];
 

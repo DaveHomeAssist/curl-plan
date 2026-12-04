@@ -1609,6 +1609,85 @@ final class CurlPlanJourneyUITests: XCTestCase {
         capture("relaunch-profile")
     }
 
+    /// Six-step device-only onboarding, the home-ice club page tabs and the full season map.
+    func testOnboardingHomeClubAndSeasonMap() {
+        let start = app.buttons["curlplan.onboarding.start"]
+        if !start.waitForExistence(timeout: 3) {
+            XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
+            tab("Passport").tap()
+            app.buttons["Open settings"].tap()
+            app.buttons["Sign out"].tap()
+        }
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Signed-out launch must show onboarding")
+        capture("onboarding-1-welcome")
+        start.tap()
+
+        let name = app.textFields["curlplan.onboarding.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.secureTextFields.count, 0, "Onboarding never asks for a password")
+        name.tap()
+        name.typeText("Pat Lee\n")
+        capture("onboarding-2-throw")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from position")
+
+        let search = app.textFields["curlplan.onboarding.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("rocket\n")
+        let rocket = app.buttons["curlplan.onboarding.club.rocket-city-curling-club"]
+        XCTAssertTrue(rocket.waitForExistence(timeout: 5), "Directory search finds Rocket City")
+        rocket.tap()
+        capture("onboarding-3-home-ice")
+        tapAfterScrolling(app.buttons["Make it home"], name: "Make it home")
+
+        XCTAssertTrue(app.buttons["curlplan.onboarding.start.clean"].waitForExistence(timeout: 5))
+        capture("onboarding-4-start")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from start mode")
+
+        XCTAssertTrue(app.buttons["Looks good"].waitForExistence(timeout: 5))
+        capture("onboarding-5-look")
+        tapAfterScrolling(app.buttons["Looks good"], name: "Looks good")
+
+        let finish = app.buttons["curlplan.onboarding.finish"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        capture("onboarding-6-done")
+        finish.tap()
+
+        XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10), "Finishing onboarding opens the passport")
+        let home = app.buttons["curlplan.home.rocket-city-curling-club"]
+        XCTAssertTrue(home.waitForExistence(timeout: 5), "Home ice tile shows the chosen club")
+        capture("local-passport")
+
+        tapAfterScrolling(home, name: "Home ice tile")
+        XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 5))
+        capture("club-overview")
+        app.buttons["curlplan.club.tab.ice"].tap()
+        XCTAssertTrue(app.staticTexts["FOUNDED"].waitForExistence(timeout: 5), "The Ice tab shows directory facts")
+        capture("club-the-ice")
+        app.buttons["curlplan.club.tab.community"].tap()
+        XCTAssertTrue(app.buttons["curlplan.club.review"].waitForExistence(timeout: 5))
+        capture("club-community")
+        app.buttons["curlplan.detail.back"].firstMatch.tap()
+
+        let openMap = app.buttons["curlplan.map.open.full"]
+        XCTAssertTrue(openMap.waitForExistence(timeout: 5))
+        tapAfterScrolling(openMap, name: "Open season map")
+        XCTAssertTrue(app.buttons["curlplan.map.close"].waitForExistence(timeout: 10), "Full season map opens")
+        capture("season-map")
+        let pin = app.buttons["curlplan.map.pin.rocket-city-curling-club"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 10), "Home pin is on the map")
+        pin.tap()
+        XCTAssertTrue(app.buttons["curlplan.map.open"].waitForExistence(timeout: 5), "Pin opens the stop sheet")
+        capture("season-map-stop-sheet")
+        app.buttons["curlplan.map.filter.wins"].tap()
+        capture("season-map-wins-filter")
+        app.buttons["curlplan.map.filter.all"].tap()
+        if !app.buttons["curlplan.map.open"].exists { pin.tap() }
+        XCTAssertTrue(app.buttons["curlplan.map.open"].waitForExistence(timeout: 5))
+        app.buttons["curlplan.map.open"].tap()
+        XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 10), "Open club leaves the map for the club page")
+    }
+
     private func openTab(_ id: String, title: String) {
         let tabButton = tab(title == "Locker Room" ? "Locker" : title)
         XCTAssertTrue(tabButton.waitForExistence(timeout: 5), "\(title) tab must be reachable")

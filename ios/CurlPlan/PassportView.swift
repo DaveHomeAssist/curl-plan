@@ -3,8 +3,10 @@ import SwiftUI
 struct PassportView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var store: Store
+    @EnvironmentObject var router: Router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showSettings = false
+    @State private var mapOpen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -15,7 +17,8 @@ struct PassportView: View {
                     telemetry
                     Text("Totals reflect your saved visits and results on this device. Sample club records are separate.")
                         .font(.grotesk(13)).foregroundStyle(settings.muted)
-                    SeasonMap()
+                    SeasonMap { mapOpen = true }
+                    homeIce
                     SectionHeader(title: "Your visits")
                     recentStops
                 }
@@ -28,6 +31,41 @@ struct PassportView: View {
         .background(settings.screen)
         .navigationBarHidden(true)
         .sheet(isPresented: $showSettings) { SettingsSheet() }
+        .fullScreenCover(isPresented: $mapOpen) {
+            SeasonMapView { id in
+                mapOpen = false
+                // Push after the cover has gone so the club lands on the Passport stack.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    router.paths[.passport, default: []].append(.stop(id))
+                }
+            }
+            .preferredColorScheme(settings.isArena ? .dark : .light)
+        }
+    }
+
+    // A device season shows its home club from the directory.
+    @ViewBuilder private var homeIce: some View {
+        if store.isRealAccount, let home = store.homeStop() {
+            SectionHeader(title: "Home ice")
+            NavigationLink(value: Route.stop(home.id)) {
+                HStack(spacing: 12) {
+                    StopCode(home.code)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(home.name).font(.grotesk(15, .bold)).foregroundStyle(settings.ink)
+                        Text((home.city.isEmpty ? "" : home.city + ", ") + home.prov
+                             + ((home.dir?.sheets ?? 0) > 0 ? " · \(home.dir!.sheets) sheets" : ""))
+                            .font(.mono(11, .medium)).foregroundStyle(settings.muted)
+                    }
+                    Spacer(minLength: 8)
+                    let n = store.visits(home.id).count
+                    Text("\(n) \(n == 1 ? "visit" : "visits")").font(.serif(17)).foregroundStyle(settings.ink)
+                }
+                .padding(12)
+                .cpCard()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("curlplan.home.\(home.id)")
+        }
     }
 
     private var header: some View {
@@ -187,22 +225,47 @@ private struct StopCode: View {
     }
 }
 
-// MARK: - Season map
+// MARK: - Season map (passport card)
+// The same travel-order stops as the full-screen map, projected into the card
+// (equirectangular, cos-latitude corrected, as the web projectStops). Pins open the
+// club; the card and its expand button open the full-screen SeasonMapView.
 
 struct SeasonMap: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var store: Store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .caption) private var mapHeight: CGFloat = 212
+    let onOpen: () -> Void
 
     private var mapMeta: String {
         let n = store.visitedStops().count
         return "\(n) \(n == 1 ? "VISIT LOCATION" : "VISIT LOCATIONS") LOGGED"
     }
 
+    static func project(_ list: [Stop], in size: CGSize, pad: EdgeInsets) -> [String: CGPoint] {
+        guard !list.isEmpty else { return [:] }
+        let lat0 = list.map(\.lat).reduce(0, +) / Double(list.count)
+        let kx = cos(lat0 * .pi / 180)
+        let xs = list.map { $0.lng * kx }, ys = list.map { -$0.lat }
+        let minX = xs.min()!, maxX = xs.max()!, minY = ys.min()!, maxY = ys.max()!
+        let spanX = max(maxX - minX, 1.4), spanY = max(maxY - minY, 0.9)
+        let aw = max(size.width - pad.leading - pad.trailing, 40), ah = max(size.height - pad.top - pad.bottom, 40)
+        let sc = min(aw / spanX, ah / spanY)
+        let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
+        var pts: [String: CGPoint] = [:]
+        for (i, s) in list.enumerated() {
+            pts[s.id] = CGPoint(x: pad.leading + aw / 2 + (xs[i] - cx) * sc, y: pad.top + ah / 2 + (ys[i] - cy) * sc)
+        }
+        return pts
+    }
+
     var body: some View {
+        let stops = store.mapStops()
+        let home = store.homeStop()
+        let real = store.isRealAccount
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
+            let pts = SeasonMap.project(stops, in: geo.size, pad: EdgeInsets(top: 44, leading: 30, bottom: 38, trailing: 30))
             ZStack {
                 settings.panel
                 Path { p in
@@ -218,30 +281,38 @@ struct SeasonMap: View {
                 .stroke(settings.line, lineWidth: 1)
                 .opacity(0.7)
 
-                Path { p in
-                    let pts: [(Double, Double)] = [(14, 36), (30, 22), (50, 38), (70, 18), (86, 30)]
-                    for (i, pt) in pts.enumerated() {
-                        let cp = CGPoint(x: w * pt.0 / 100, y: h * pt.1 / 56)
-                        if i == 0 { p.move(to: cp) } else { p.addLine(to: cp) }
+                if stops.count > 1 {
+                    Path { p in
+                        for (i, s) in stops.enumerated() {
+                            guard let cp = pts[s.id] else { continue }
+                            if i == 0 { p.move(to: cp) } else { p.addLine(to: cp) }
+                        }
                     }
+                    .stroke(settings.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4]))
+                    .opacity(0.75)
                 }
-                .stroke(settings.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4]))
-                .opacity(0.75)
 
                 PebbleOverlay(opacity: settings.pebbleOpacity)
 
-                ForEach(store.stops) { s in
+                // The card itself opens the full map; VoiceOver uses the expand button.
+                Button(action: onOpen) { Color.clear.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityHidden(true)
+
+                ForEach(stops) { s in
+                    let isHome = home?.id == s.id
+                    let ringed = real ? isHome : s.here
                     NavigationLink(value: Route.stop(s.id)) {
-                        HouseRing(size: s.big ? 21 : 13)
-                            .overlay(Circle().strokeBorder(.white.opacity(s.here && !store.isRealAccount ? 0.85 : 0), lineWidth: 3))
+                        HouseRing(size: (real ? isHome : s.big) ? 21 : 13)
+                            .overlay(Circle().strokeBorder(.white.opacity(ringed ? 0.85 : 0), lineWidth: 3))
                             .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(s.name), \(s.prov)")
-                    .accessibilityHint("Open stop details")
-                    .position(x: w * s.x / 100, y: h * s.y / 100)
+                    .accessibilityHint("Open club")
+                    .position(pts[s.id] ?? CGPoint(x: w / 2, y: h / 2))
                 }
             }
         }
@@ -250,10 +321,10 @@ struct SeasonMap: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(settings.line, lineWidth: 1))
         .overlay(alignment: .topLeading) {
             // This is an explicit sample cue, not a live or verified location.
-            if !store.isRealAccount, let here = store.stops.first(where: { $0.here }) {
+            if let chip = chipText(real: real, home: home) {
                 HStack(spacing: 7) {
                     Circle().fill(settings.accent).frame(width: 7, height: 7)
-                    Text("\(shortName(here)) · sample stop").font(.grotesk(11, .semibold)).foregroundStyle(settings.ink)
+                    Text(chip).font(.grotesk(11, .semibold)).foregroundStyle(settings.ink)
                 }
                 .padding(.vertical, 5)
                 .padding(.horizontal, 11)
@@ -262,6 +333,20 @@ struct SeasonMap: View {
                 .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
                 .padding(13)
             }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: onOpen) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(settings.ink)
+                    .frame(width: 44, height: 44)
+                    .background(settings.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 11).padding(.trailing, 12)
+            .accessibilityLabel("Open your season map full screen")
+            .accessibilityIdentifier("curlplan.map.open.full")
         }
         .overlay(alignment: .bottomTrailing) {
             Text(mapMeta)
@@ -274,7 +359,13 @@ struct SeasonMap: View {
                 .background(settings.card.opacity(0.92))
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .padding(12)
+                .allowsHitTesting(false)
         }
+    }
+
+    private func chipText(real: Bool, home: Stop?) -> String? {
+        if real { return home.map { "Home ice · " + ClubDirectory.shortName($0.club) } }
+        return store.stops.first(where: { $0.here }).map { shortName($0) + " · sample stop" }
     }
 
     private func shortName(_ stop: Stop) -> String {

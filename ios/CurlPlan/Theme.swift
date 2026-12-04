@@ -143,6 +143,14 @@ final class AppSettings: ObservableObject {
         }
         return AppSettings.accents.first(where: { $0.key == accentKey })?.color ?? Color(hex: 0x9C2F20)
     }
+    /// The accent on an always-dark surface (onboarding welcome and stamp), whatever the theme.
+    var accentOnDark: Color {
+        switch accentKey {
+        case "House blue": return Color(hex: 0x78C8F0)
+        case "Granite": return Color(hex: 0xBCC8CE)
+        default: return Color(hex: 0xFF826E)
+        }
+    }
     // Text/icons on a filled accent surface need the opposite luminance in Arena.
     var onAccent: Color { isArena ? Color(hex: 0x13181B) : .white }
     var isArena: Bool { theme == .arena }

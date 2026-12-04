@@ -21,7 +21,6 @@ let package = Package(
                 "CurlPlanApp.swift",
                 "CurlerProfileView.swift",
                 "Info.plist",
-                "Clubs.generated.swift",
                 "AuthView.swift",
                 "LockerRoomView.swift",
                 "Merge.swift",
@@ -30,6 +29,7 @@ let package = Package(
                 "PrivacyInfo.xcprivacy",
                 "RootView.swift",
                 "RosterView.swift",
+                "SeasonMapView.swift",
                 "SettingsSheet.swift",
                 "SpielsView.swift",
                 "StopDetailView.swift",
@@ -40,6 +40,7 @@ let package = Package(
                 "AccountHTTPBackend.swift",
                 "AccountRuntime.swift",
                 "AccountSocialContracts.swift",
+                "Clubs.generated.swift",
                 "Models.swift",
                 "Seed.generated.swift"
             ]

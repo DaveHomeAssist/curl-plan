@@ -1,0 +1,441 @@
+import SwiftUI
+import MapKit
+
+// Full-screen season map. The web draws its own SVG projection; native uses MapKit.
+// Pins are the season's stops (seed stops carry lat/lng from data/season-seed.json;
+// a device season adds the home club from the directory), joined in travel order.
+// Mirrors the web viewMap: filters, search, route modes, locate, summary and stop sheets.
+struct SeasonMapView: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Called with a stop ID when the user chooses Open club.
+    let onOpenClub: (String) -> Void
+
+    enum Filter: String, CaseIterable { case all, wins, people, home }
+    enum RouteMode: String, CaseIterable {
+        case order, home, off
+        var label: String { self == .order ? "Travel order" : self == .home ? "From home" : "Off" }
+        var next: RouteMode { self == .order ? .home : self == .home ? .off : .order }
+    }
+
+    @State private var filter: Filter = .all
+    @State private var route: RouteMode = .order
+    @State private var query = ""
+    @State private var selected: String?
+    @State private var camera: MapCameraPosition = .automatic
+    @State private var region: MKCoordinateRegion?
+
+    private var list: [Stop] { store.mapStops() }
+    private var home: Stop? { store.homeStop() }
+
+    private func visible(_ s: Stop) -> Bool {
+        var ok: Bool
+        switch filter {
+        case .all: ok = true
+        case .wins: ok = Store.recordWins(s)
+        case .people: ok = !s.met.isEmpty
+        case .home: ok = home?.id == s.id
+        }
+        let terms = query.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        if ok, !terms.isEmpty {
+            let hay = [s.name, s.club, s.city, s.prov].joined(separator: " ").lowercased()
+            ok = terms.allSatisfy { hay.contains($0) }
+        }
+        return ok
+    }
+
+    var body: some View {
+        let stops = list
+        ZStack {
+            map(stops)
+            VStack(spacing: 0) {
+                topBar
+                chips
+                Spacer(minLength: 0)
+                HStack(alignment: .bottom) {
+                    Spacer()
+                    controls(stops)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 12)
+                if let id = selected, let st = stops.first(where: { $0.id == id }) {
+                    stopSheet(st, stops)
+                } else {
+                    summarySheet(stops)
+                }
+            }
+        }
+        .background(settings.screen.ignoresSafeArea())
+        .onChange(of: filter) { _, _ in deselectHidden(stops) }
+        .onChange(of: query) { _, _ in deselectHidden(stops) }
+    }
+
+    private func deselectHidden(_ stops: [Stop]) {
+        if let id = selected, let st = stops.first(where: { $0.id == id }), !visible(st) { selected = nil }
+    }
+
+    // MARK: Map
+
+    private func coordinate(_ s: Stop) -> CLLocationCoordinate2D { .init(latitude: s.lat, longitude: s.lng) }
+
+    private func map(_ stops: [Stop]) -> some View {
+        Map(position: $camera) {
+            ForEach(routeLines(stops), id: \.0) { _, coords in
+                MapPolyline(coordinates: coords)
+                    .stroke(settings.accent.opacity(0.85),
+                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round, dash: [1, 9]))
+            }
+            ForEach(stops) { st in
+                Annotation(st.name, coordinate: coordinate(st), anchor: .center) {
+                    pin(st)
+                }
+                .annotationTitles(.hidden)
+            }
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .mapControls { MapCompass().mapControlVisibility(.hidden) }
+        .onMapCameraChange(frequency: .onEnd) { context in region = context.region }
+        .ignoresSafeArea()
+    }
+
+    private func routeLines(_ stops: [Stop]) -> [(String, [CLLocationCoordinate2D])] {
+        guard route != .off, stops.count > 1 else { return [] }
+        if route == .order { return [("order", stops.map(coordinate))] }
+        let origin = home ?? stops[0]
+        return stops.filter { $0.id != origin.id }.map { ("home-" + $0.id, [coordinate(origin), coordinate($0)]) }
+    }
+
+    private func pin(_ st: Stop) -> some View {
+        let isHome = home?.id == st.id
+        let here = !store.isRealAccount && st.here
+        let sel = selected == st.id
+        let vis = visible(st)
+        let size: CGFloat = sel ? 40 : here ? 24 : 20
+        return Button { select(st) } label: {
+            HouseRing(size: size)
+                .overlay(Circle().strokeBorder(.white, lineWidth: sel ? 0 : (isHome || here) ? 3 : 0))
+                .background(Circle().fill(settings.card).padding(sel ? -5 : 0))
+                .shadow(color: .black.opacity(0.45), radius: sel ? 9 : 3, y: sel ? 8 : 2)
+                .overlay(alignment: .top) {
+                    if here || (isHome && !sel) {
+                        Text(here ? "Sample stop" : "Home")
+                            .font(.grotesk(10, .semibold)).foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(here ? settings.accent : Color(hex: 0x1B2227), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .fixedSize()
+                            .offset(y: -26)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .opacity(vis ? 1 : 0.14)
+        .disabled(!vis)
+        .accessibilityHidden(!vis)
+        .accessibilityLabel(st.name + (st.dates.isEmpty ? "" : ", " + st.dates))
+        .accessibilityAddTraits(sel ? [.isSelected] : [])
+        .accessibilityIdentifier("curlplan.map.pin.\(st.id)")
+    }
+
+    private func select(_ st: Stop) {
+        selected = st.id
+        let span = region.map { min($0.span.latitudeDelta, 4) } ?? 4
+        withAnimation(.easeInOut(duration: 0.5)) {
+            // Center a little south so the pin sits above the bottom sheet.
+            camera = .region(MKCoordinateRegion(center: .init(latitude: st.lat - span * 0.18, longitude: st.lng),
+                                                span: .init(latitudeDelta: span, longitudeDelta: span)))
+        }
+    }
+
+    private func zoom(_ factor: Double) {
+        guard let r = region else { return }
+        let lat = min(max(r.span.latitudeDelta * factor, 0.02), 140)
+        let lng = min(max(r.span.longitudeDelta * factor, 0.02), 300)
+        withAnimation(.easeInOut(duration: 0.35)) {
+            camera = .region(MKCoordinateRegion(center: r.center, span: .init(latitudeDelta: lat, longitudeDelta: lng)))
+        }
+    }
+
+    private func locate(_ stops: [Stop]) {
+        withAnimation(.easeInOut(duration: 0.5)) {
+            if let h = home {
+                camera = .region(MKCoordinateRegion(center: coordinate(h), span: .init(latitudeDelta: 3, longitudeDelta: 3)))
+            } else {
+                camera = .automatic
+            }
+        }
+    }
+
+    private func step(_ which: String, _ stops: [Stop]) {
+        let shown = stops.filter(visible)
+        guard !shown.isEmpty else { return }
+        let i = shown.firstIndex { $0.id == selected }
+        let next = which == "first" || i == nil ? shown[0] : shown[(i! + 1) % shown.count]
+        select(next)
+    }
+
+    // MARK: Floating chrome
+
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(settings.ink)
+                    .frame(width: 44, height: 44)
+                    .background(settings.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Back to passport")
+            .accessibilityIdentifier("curlplan.map.close")
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass").foregroundStyle(settings.muted).accessibilityHidden(true)
+                TextField("Search clubs & cities", text: $query)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .font(.grotesk(14, .medium))
+                    .foregroundStyle(settings.ink)
+                    .accessibilityLabel("Search clubs and cities")
+            }
+            .padding(.horizontal, 13)
+            .frame(minHeight: 44)
+            .background(settings.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 6)
+    }
+
+    private var chips: some View {
+        let options: [(Filter, String)] = [(.all, "All stops"), (.wins, "Wins"), (.people, "People")]
+            + (home != nil ? [(.home, "Home ice")] : [])
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 7) {
+                ForEach(options, id: \.0) { option in
+                    let f = option.0, label = option.1
+                    let on = filter == f
+                    Button { filter = f } label: {
+                        Text(label).font(.grotesk(12, .semibold))
+                            .foregroundStyle(on ? settings.onAccent : settings.ink)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .background(on ? settings.accent : settings.card, in: Capsule())
+                            .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                    .accessibilityIdentifier("curlplan.map.filter.\(f.rawValue)")
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Filter stops")
+    }
+
+    private func controls(_ stops: [Stop]) -> some View {
+        VStack(alignment: .trailing, spacing: 12) {
+            VStack(spacing: 0) {
+                Button { zoom(0.5) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Zoom in")
+                Rectangle().fill(settings.line).frame(width: 44, height: 1)
+                Button { zoom(2) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Zoom out")
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 18, weight: .regular))
+            .foregroundStyle(settings.ink)
+            .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+
+            Button { locate(stops) } label: {
+                Image(systemName: "location.viewfinder").font(.system(size: 18))
+                    .foregroundStyle(settings.accent)
+                    .frame(width: 44, height: 44)
+                    .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(home != nil ? "Center on home ice" : "Center on your season")
+
+            Button { route = route.next } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                        .foregroundStyle(settings.accent).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("ROUTE").font(.mono(9, .medium)).foregroundStyle(settings.muted)
+                        Text(route.label).font(.grotesk(12, .bold)).foregroundStyle(settings.ink)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Route: \(route.label)")
+            .accessibilityHint("Changes how stops are joined")
+            .accessibilityIdentifier("curlplan.map.route")
+        }
+    }
+
+    // MARK: Sheets
+
+    private func sheet<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule().fill(settings.line).frame(width: 38, height: 5)
+                .frame(maxWidth: .infinity).padding(.bottom, 14)
+                .accessibilityHidden(true)
+            content()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 16)
+        .background(settings.card, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 20, y: -8)
+        .background(alignment: .bottom) { settings.card.frame(height: 40).ignoresSafeArea(edges: .bottom) }
+    }
+
+    private func summarySheet(_ stops: [Stop]) -> some View {
+        let s = store.seasonMapStats(stops)
+        let meta = store.isRealAccount
+            ? "\(Store.seasonLabel()) · on this device"
+            : Seed.me.season.replacingOccurrences(of: "Season ", with: "")
+                .replacingOccurrences(of: "in progress", with: "sample season")
+        return sheet {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Your season map").font(.serif(24)).foregroundStyle(settings.ink)
+                    Text(meta.uppercased()).font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                }
+                Spacer()
+                if !stops.isEmpty {
+                    Button { step("first", stops) } label: {
+                        Text("Timeline ›").font(.grotesk(12, .semibold)).foregroundStyle(settings.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Timeline, first stop")
+                }
+            }
+            .padding(.bottom, 13)
+            HStack(spacing: 0) {
+                statCell("\(s.clubs)", "CLUBS")
+                VRule()
+                statCell("\(s.regions)", s.regionLabel)
+                VRule()
+                statCell(s.km, "KM")
+                VRule()
+                statCell("\(s.met)", "MET", accent: true)
+            }
+            .padding(.vertical, 12)
+            .background(settings.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Text(stops.isEmpty
+                 ? "No stops yet. Log a visit at any club and it lands here."
+                 : "Tap any house pin to pull up the stop · drag to pan, pinch to zoom")
+                .font(.grotesk(11, .medium)).foregroundStyle(settings.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
+        }
+    }
+
+    private func statCell(_ value: String, _ label: String, accent: Bool = false) -> some View {
+        VStack(spacing: 4) {
+            Text(value).font(.serif(22)).foregroundStyle(accent ? settings.accent : settings.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.mono(9, .medium)).foregroundStyle(settings.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func stopSheet(_ st: Stop, _ stops: [Stop]) -> some View {
+        let read = store.latestIceRead(st.id)
+        let speed = read?.speed ?? st.iceSpeed
+        let curl = read?.curl ?? st.iceCurl
+        let visits = store.visits(st.id).count
+        let people = st.met.compactMap { store.curler($0) }
+        let names = people.map { $0.name.split(separator: " ").first.map(String.init) ?? $0.name }
+        let peopleLabel = names.count > 1 ? names.dropLast().joined(separator: ", ") + " & " + names.last!
+            : (names.first ?? "No one logged here yet")
+        let idx = stops.firstIndex { $0.id == st.id } ?? 0
+        let where_ = st.dates.isEmpty ? (st.city.isEmpty ? "" : " · " + st.city.uppercased() + ", " + st.prov) : " · " + st.dates
+        let record = st.record != "—" ? st.record : (visits > 0 ? "\(visits) \(visits == 1 ? "visit" : "visits")" : "—")
+        return sheet {
+            HStack(alignment: .top, spacing: 13) {
+                Text(st.code).font(.mono(13, .semibold)).foregroundStyle(settings.accent)
+                    .frame(width: 50, height: 50)
+                    .background(settings.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(st.name).font(.serif(25)).foregroundStyle(settings.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text((st.club + where_).uppercased()).font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Text(record).font(.serif(22)).foregroundStyle(settings.accent)
+            }
+            .padding(.bottom, 15)
+            HStack(spacing: 8) {
+                mini(speed.isEmpty ? "—" : speed, "SPEED")
+                mini(curl.isEmpty ? "—" : (curl == "—" ? curl : curl + " ft"), "CURL")
+                mini("\(st.games.count)", "GAMES")
+                mini("\(people.count)", "MET")
+            }
+            .padding(.bottom, 14)
+            Text("PEOPLE YOU MET HERE").font(.mono(10, .medium)).tracking(1.4).foregroundStyle(settings.muted)
+                .padding(.bottom, 9)
+            HStack(spacing: 10) {
+                if !people.isEmpty {
+                    AvatarStack(initials: people.map(\.initials), accessibilityNames: people.map(\.name), size: 32)
+                }
+                Text(peopleLabel).font(.grotesk(13, .medium)).foregroundStyle(settings.muted)
+                Spacer(minLength: 0)
+                if stops.count > 1 {
+                    Button { step("next", stops) } label: {
+                        Text("\(idx + 1)/\(stops.count) ›").font(.grotesk(12, .semibold)).foregroundStyle(settings.accent)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Next stop, \(idx + 1) of \(stops.count)")
+                }
+            }
+            .padding(.bottom, 16)
+            HStack(spacing: 10) {
+                Button { onOpenClub(st.id) } label: {
+                    Text("Open club").font(.grotesk(15, .bold)).foregroundStyle(settings.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(settings.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("curlplan.map.open")
+                Button { selected = nil } label: {
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(settings.ink)
+                        .frame(width: 52, height: 50)
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(settings.ink, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close stop")
+            }
+        }
+    }
+
+    private func mini(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).font(.serif(18)).foregroundStyle(settings.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.mono(8, .medium)).foregroundStyle(settings.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 9).padding(.horizontal, 11)
+        .background(settings.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}

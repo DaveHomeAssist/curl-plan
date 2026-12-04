@@ -96,7 +96,7 @@ struct SettingsSheet: View {
   private var accountMeta: String {
     guard let u = store.currentUser() else { return "SIGNED OUT" }
     let team = clubShort(u.club) + " · " + u.name
-    return "DEMO SESSION · " + team
+    return (store.isLocalSeason ? "ON THIS DEVICE · " : "DEMO SESSION · ") + team
   }
     private func clubShort(_ club: String) -> String {
         club.replacingOccurrences(of: #"\s+(Curling Club|CC)$"#, with: "", options: .regularExpression)
