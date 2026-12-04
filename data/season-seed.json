@@ -67,13 +67,13 @@
   "stops": [
     {
       "id": "kamloops", "code": "KAM", "name": "Kamloops Cashspiel", "club": "Kamloops Curling Club", "prov": "BC",
-      "dates": "SAMPLE STOP", "record": "—", "here": true, "x": 86, "y": 54, "big": true,
+      "dates": "SAMPLE STOP", "record": "—", "here": true, "lat": 50.6745, "lng": -120.3273, "x": 86, "y": 54, "big": true,
       "ice": { "speed": "Fast", "speedSec": "23.6s", "curl": "4–5", "rec": "—" },
       "games": [], "met": []
     },
     {
       "id": "kelowna", "code": "KEL", "name": "Kelowna Bonspiel", "club": "Kelowna Curling Club", "prov": "BC",
-      "dates": "JAN 9–11", "record": "1–1", "x": 70, "y": 32, "plus": "+3",
+      "dates": "JAN 9–11", "record": "1–1", "lat": 49.888, "lng": -119.496, "x": 70, "y": 32, "plus": "+3",
       "ice": { "speed": "Fast", "speedSec": "24.1s", "curl": "5–6", "rec": "1–1" },
       "games": [
         { "opp": "vs Carter", "score": "8–4", "res": "W" },
@@ -83,7 +83,7 @@
     },
     {
       "id": "vernon", "code": "VER", "name": "Vernon Cashspiel", "club": "Vernon Curling Club", "prov": "BC",
-      "dates": "DEC 2", "record": "1–1", "x": 50, "y": 68, "plus": "+2",
+      "dates": "DEC 2", "record": "1–1", "lat": 50.267, "lng": -119.272, "x": 50, "y": 68, "plus": "+2",
       "ice": { "speed": "Medium", "speedSec": "25.0s", "curl": "4–5", "rec": "1–1" },
       "games": [
         { "opp": "vs Reid", "score": "6–8", "res": "L" },
@@ -93,7 +93,7 @@
     },
     {
       "id": "calgary", "code": "CAL", "name": "Sage Valley Open", "club": "Sage Valley CC", "prov": "AB",
-      "dates": "NOV 14–16", "record": "1–1", "x": 30, "y": 39,
+      "dates": "NOV 14–16", "record": "1–1", "lat": 51.0447, "lng": -114.0719, "x": 30, "y": 39,
       "ice": { "speed": "Keen", "speedSec": "23.2s", "curl": "6–7", "rec": "1–1" },
       "games": [
         { "opp": "vs Carter", "score": "9–7", "res": "W" },
@@ -103,7 +103,7 @@
     },
     {
       "id": "winnipeg", "code": "WPG", "name": "Granite City Classic", "club": "Granite City CC", "prov": "MB",
-      "dates": "OCT 24–26", "record": "2–0", "x": 14, "y": 64,
+      "dates": "OCT 24–26", "record": "2–0", "lat": 49.8951, "lng": -97.1384, "x": 14, "y": 64,
       "ice": { "speed": "Fast", "speedSec": "24.4s", "curl": "5–6", "rec": "2–0" },
       "games": [
         { "opp": "vs Lindqvist", "score": "6–5", "res": "W" },

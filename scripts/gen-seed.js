@@ -142,7 +142,21 @@ ${clubSuggestions.map(s => "        " + sstr(s)).join(",\n")}
     ]
 }
 `;
-const clubsWebBlock = `var CLUB_SUGGESTIONS = ${j(clubSuggestions)};`;
+// Web-only club directory: onboarding's home-ice search, the club page's
+// facility facts, and map coordinates. One compact record per line.
+const clubDirectory = (clubsData.clubs || [])
+  .filter(c => typeof c.lat === "number" && typeof c.lng === "number")
+  .map(c => ({
+    id: c.id, name: c.name, city: c.city, state: c.state, region: c.region || "",
+    association: c.association || "", iceType: c.iceType || "", sheets: c.sheets || 0,
+    yearFounded: c.yearFounded || 0, venue: c.venue || "", address: c.address || "",
+    lat: c.lat, lng: c.lng,
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+const clubsWebBlock = `var CLUB_SUGGESTIONS = ${j(clubSuggestions)};
+var CLUB_DIRECTORY = [
+${clubDirectory.map(c => "  " + JSON.stringify(c)).join(",\n")}
+];`;
 
 function injectBlock(source, startMarker, endMarker, block, label) {
   const s = source.indexOf(startMarker);

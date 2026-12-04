@@ -171,6 +171,7 @@ assert.equal(app.value("sheet"), "A");
 full = false; assert.equal(app.submitIceRead("kelowna"), true);
 app = launch(); assert.equal(app.store.iceReads.kelowna[0].date, "2026-09-27");
 assert.equal(app.store.iceReads.kelowna[0].sheet, "A");
+app.ui.clubTab = "ice"; // ice reads list on the club page's The Ice tab
 assert.match(app.viewStop("kelowna"), /2026-09-27 · Sheet A/);
 app.store.iceReads.kelowna.push({speed:"Fast",curl:"5",note:"legacy",at:1});
 assert.match(app.viewStop("kelowna"), /Date not recorded · Sheet not recorded/);

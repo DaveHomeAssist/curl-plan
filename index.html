@@ -77,6 +77,12 @@ body{
   --screen:#eceff1;
   --card:#ffffff;
   --panel:#e6eef2;
+  --field:#ffffff;
+  --mapbg:#dde7ec;
+  --mapland:#e9eff2;
+  --mapline:#cdd9de;
+  --accent-soft:rgba(192,64,44,.16);
+  --accent-glow:rgba(192,64,44,.55);
   --pebble-o:0.6;
 }
 [data-theme="arena"]{
@@ -87,6 +93,10 @@ body{
   --screen:#13181b;
   --card:#1b2228;
   --panel:#222a31;
+  --field:#1b2228;
+  --mapbg:#0f1519;
+  --mapland:#161d23;
+  --mapline:rgba(255,255,255,0.06);
 }
 
 /* ---------- device frame ---------- */
@@ -154,6 +164,8 @@ body{
   display:flex; flex-direction:column; gap:16px; padding:4px 20px 20px;
 }
 .scroll::-webkit-scrollbar{ width:0; }
+/* a scrolling column never squeezes its children (fixed-height cards like .map collapsed when content overflowed) */
+.scroll > *{ flex-shrink:0; }
 
 /* ---------- app bar ---------- */
 .appbar{
@@ -459,6 +471,252 @@ summary{ min-height:44px; padding:10px 0; cursor:pointer; }
 .classic-bridge p{ margin:0; color:var(--muted); font:500 12px/1.4 'Hanken Grotesk'; }
 .classic-bridge a:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
 
+/* ============================================================
+   Onboarding — "First trip down the sheet" (six steps)
+   ============================================================ */
+/* the stone: layered granite body, cap, coloured insert, handle */
+.rock{ --s:120px; position:relative; width:var(--s); height:calc(var(--s)*.82); flex:none; }
+.rock > i{ position:absolute; display:block; }
+.rock .r-sh{ left:4%; right:4%; bottom:0; height:26%; border-radius:50%; background:radial-gradient(closest-side, rgba(0,0,0,.6), rgba(0,0,0,0)); }
+.rock .r-body{ left:0; right:0; top:30%; height:58%; border-radius:50% / 46%;
+  background:
+    radial-gradient(rgba(14,18,20,.34) .7px, transparent 1.2px) 0 0/5px 7px,
+    radial-gradient(rgba(14,18,20,.2) 1px, transparent 1.6px) 2px 3px/11px 9px,
+    radial-gradient(rgba(255,255,255,.26) .7px, transparent 1.2px) 3px 1px/13px 17px,
+    linear-gradient(90deg,#2a3034 0%,#6f797e 16%,#b3bcc0 40%,#8d979c 62%,#4a5357 84%,#22282b 100%);
+  box-shadow:inset 0 -8px 12px rgba(0,0,0,.5); }
+.rock .r-band{ left:.5%; right:.5%; top:30%; height:44%; border-radius:50%; border-bottom:2px solid rgba(255,255,255,.38); }
+.rock .r-cap{ left:2.5%; right:2.5%; top:14%; height:46%; border-radius:50%;
+  background:
+    radial-gradient(rgba(14,18,20,.34) .7px, transparent 1.2px) 0 0/5px 7px,
+    radial-gradient(rgba(255,255,255,.26) .7px, transparent 1.2px) 3px 1px/13px 17px,
+    radial-gradient(ellipse at 38% 30%, #e3e8ea 0%, #a6afb3 50%, #5d666b 100%);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.6), inset 0 -5px 9px rgba(0,0,0,.35); }
+.rock .r-ins{ left:31%; right:31%; top:27%; height:19%; border-radius:50%;
+  background:radial-gradient(ellipse at 42% 28%, color-mix(in srgb, var(--accent) 45%, #fff) 0%, var(--accent) 52%, color-mix(in srgb, var(--accent) 55%, #000) 100%);
+  box-shadow:inset 0 -3px 5px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.5); }
+.rock .r-stem{ left:33%; width:8%; top:11%; height:24%; border-radius:40% 40% 30% 30%; background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, #000), var(--accent)); }
+.rock .r-hdl{ left:31%; right:13%; top:7%; height:10%; border-radius:99px 99px 60px 99px; transform:skewX(-14deg);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 40%, #fff) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 50%, #000) 100%);
+  box-shadow:0 4px 5px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.5); }
+.rock .r-gl{ left:14%; top:19%; width:26%; height:11%; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,0)); }
+.house-disc{ border-radius:50%; background:radial-gradient(circle, #fff 0 11%, var(--house-red) 11% 30%, #f4f8fa 30% 50%, var(--house-blue) 50% 72%, #f4f8fa 72% 100%); }
+
+.ob{ position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
+.ob .pebble-tex{ opacity:var(--pebble-o); }
+.ob-top{ flex:none; padding:6px 22px 2px; display:flex; align-items:center; gap:14px; position:relative; z-index:5; }
+.ob-back{ width:44px; height:44px; flex:none; border-radius:99px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font-size:19px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0 0 2px; cursor:pointer; }
+.ob-sheet{ position:relative; flex:1; height:22px; border-radius:99px; background:var(--panel); box-shadow:inset 0 1px 2px rgba(0,0,0,.08); }
+.ob-sheet .fill{ position:absolute; left:0; top:0; bottom:0; border-radius:99px; background:linear-gradient(90deg, transparent, var(--accent-soft) 40%, var(--accent-glow)); transition:width .5s cubic-bezier(.2,.8,.2,1); }
+.ob-sheet .hog{ position:absolute; top:4px; bottom:4px; left:34%; width:2px; border-radius:2px; background:var(--house-red); opacity:.55; }
+.ob-sheet .tee{ position:absolute; right:3px; top:2px; width:18px; height:18px; }
+.ob-sheet .stone{ position:absolute; top:50%; transform:translate(-50%,-56%); transition:left .5s cubic-bezier(.2,.8,.2,1); }
+.ob-count{ font:500 11px 'DM Mono'; color:var(--muted); letter-spacing:.06em; }
+.ob-body{ flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; padding:22px 24px 4px; position:relative; z-index:5; }
+.ob-body::-webkit-scrollbar{ width:0; }
+.ob-h{ font:400 36px/1.0 'Instrument Serif',serif; color:var(--ink); letter-spacing:-.01em; margin:0; }
+#ob-h:focus, #ob-h:focus-visible{ outline:none; } /* programmatic focus target for step changes, not a control */
+.ob-h em{ font-style:italic; color:var(--accent-deep); }
+.ob-sub{ font:400 15px/1.5 'Hanken Grotesk'; color:var(--muted); margin:10px 0 0; }
+.ob-lab{ display:block; font:500 11px 'DM Mono'; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.ob-input{ width:100%; min-height:48px; background:var(--field); border:1.5px solid var(--line); border-radius:14px; padding:13px 16px; font:600 16px 'Hanken Grotesk'; color:var(--ink); outline:none; }
+.ob-input:focus{ border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.ob-cta{ position:relative; overflow:hidden; display:block; width:100%; min-height:52px; border:0; border-radius:18px; padding:17px; font:700 16px 'Hanken Grotesk'; color:#fff; letter-spacing:.01em; cursor:pointer;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff) 0%, var(--accent) 48%, color-mix(in srgb, var(--accent) 78%, #000) 100%);
+  box-shadow:0 18px 34px -14px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.18); }
+.ob-cta::after{ content:""; position:absolute; top:0; bottom:0; left:-40%; width:30%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.38), transparent); transform:skewX(-18deg); animation:ob-sheen 3.6s ease-in-out infinite; }
+.ob-cta[aria-disabled="true"]{ filter:grayscale(.7); opacity:.55; cursor:not-allowed; }
+.ob-cta[aria-disabled="true"]::after{ display:none; }
+.ob-link{ display:block; width:100%; min-height:44px; margin-top:8px; background:none; border:0; padding:10px; font:600 14px 'Hanken Grotesk'; color:var(--muted); cursor:pointer; }
+.ob-foot{ flex:none; padding:14px 24px max(30px, env(safe-area-inset-bottom)); position:relative; z-index:5; }
+.ob-note{ text-align:center; margin-bottom:12px; font:500 10px 'DM Mono'; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.ob-opt{ text-align:left; width:100%; border:1.5px solid var(--line); background:var(--card); border-radius:20px; color:var(--ink); cursor:pointer; font:inherit; }
+.ob-opt.on{ border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft), 0 20px 36px -22px var(--accent-glow); }
+.ob-radio{ width:24px; height:24px; flex:none; border-radius:99px; border:1.5px solid var(--line); }
+.ob-radio.on{ border:0; background:radial-gradient(circle, #fff 0 26%, var(--accent) 27%); box-shadow:0 4px 10px -3px var(--accent-glow); }
+.ob-pos{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.ob-pos .ob-opt{ position:relative; overflow:hidden; padding:14px 14px 12px; min-height:96px; }
+.ob-pos .ob-opt.on{ background:linear-gradient(160deg, #26313a, #121a1f); }
+.ob-pos .pips{ display:flex; gap:4px; height:22px; align-items:center; }
+.ob-pos .pips span{ width:9px; height:9px; border-radius:99px; background:var(--line); }
+.ob-pos .pips span.a{ background:var(--accent); }
+.ob-pos .nm{ display:block; font:400 28px 'Instrument Serif'; color:var(--ink); margin-top:4px; position:relative; }
+.ob-pos .ds{ display:block; font:500 10px 'DM Mono'; letter-spacing:.08em; color:var(--muted); margin-top:2px; position:relative; }
+.ob-pos .ob-opt.on .nm{ color:#fff; margin-top:26px; }
+.ob-pos .ob-opt.on .ds{ color:rgba(255,255,255,.8); }
+.ob-pos .ob-opt .rock{ position:absolute; right:-14px; top:-10px; }
+.ob-seg{ display:flex; gap:4px; padding:4px; background:var(--panel); border-radius:99px; }
+.ob-seg button{ flex:1; min-height:44px; border:0; background:none; border-radius:99px; padding:10px 0; font:600 13px 'Hanken Grotesk'; color:var(--muted); cursor:pointer; }
+.ob-seg button.on{ background:var(--card); font-weight:700; color:var(--ink); box-shadow:0 6px 14px -8px rgba(0,0,0,.35); }
+.ob-search{ margin-top:20px; background:var(--field); border:1.5px solid var(--line); border-radius:15px; padding:0 15px; display:flex; align-items:center; gap:10px; }
+.ob-search:focus-within{ border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.ob-search input{ flex:1; min-width:0; min-height:48px; border:0; background:none; padding:12px 0; font:600 15px 'Hanken Grotesk'; color:var(--ink); outline:none; }
+.ob-search input:focus-visible{ outline:none; }
+.ob-search .n{ font:500 10px 'DM Mono'; letter-spacing:.1em; color:var(--muted); white-space:nowrap; }
+.ob-club-hero{ position:relative; height:92px; background:linear-gradient(135deg, #2f6b8f 0%, #16232b 100%); overflow:hidden; border-radius:18px 18px 0 0; }
+.ob-club-hero .tex{ position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.2) .9px, transparent 1px); background-size:10px 10px; opacity:var(--pebble-o); }
+.chip-mono{ font:500 10px 'DM Mono'; letter-spacing:.08em; color:var(--ink); background:var(--panel); border-radius:8px; padding:6px 8px; text-transform:uppercase; }
+.ob-row{ margin-top:8px; padding:12px 14px; display:flex; align-items:center; gap:12px; border-color:transparent; }
+.ob-row .code{ width:42px; height:42px; flex:none; border-radius:12px; background:var(--panel); display:flex; align-items:center; justify-content:center; font:500 11px 'DM Mono'; color:var(--accent-deep); }
+.ob-row .t{ display:block; font:700 15px 'Hanken Grotesk'; color:var(--ink); }
+.ob-row .s{ display:block; font:500 10px 'DM Mono'; letter-spacing:.06em; color:var(--muted); margin-top:3px; text-transform:uppercase; }
+.ob-switch{ width:52px; height:31px; min-width:52px; border-radius:99px; border:0; padding:3px; display:flex; cursor:pointer; background:var(--line); justify-content:flex-start; }
+.ob-switch[aria-checked="true"]{ background:var(--accent); justify-content:flex-end; }
+.ob-switch span{ width:25px; height:25px; border-radius:99px; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.3); }
+.ob-theme{ border-radius:16px; padding:10px; text-align:left; background:var(--card); border:1.5px solid var(--line); cursor:pointer; }
+.ob-theme.on{ border:2px solid var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+.ob-dot{ width:44px; height:44px; border-radius:99px; border:0; cursor:pointer; padding:5px; background:transparent; display:flex; }
+.ob-dot span{ flex:1; border-radius:99px; }
+.ob-dot.on{ box-shadow:0 0 0 2px var(--screen), 0 0 0 4px var(--ink); }
+.ob-file{ margin-top:14px; }
+.ob-file input{ width:100%; font:500 13px 'Hanken Grotesk'; color:var(--ink); }
+@keyframes ob-sheen{ 0%,55%{ left:-40%; } 100%{ left:130%; } }
+@keyframes ob-glide{ 0%{ transform:translate(-50%,0) rotate(-4deg); } 50%{ transform:translate(-46%,-6px) rotate(3deg); } 100%{ transform:translate(-50%,0) rotate(-4deg); } }
+@keyframes ob-dash{ to{ stroke-dashoffset:-48; } }
+@keyframes ob-ripple{ 0%{ transform:translate(-50%,-50%) scale(.6); opacity:.7; } 100%{ transform:translate(-50%,-50%) scale(1.9); opacity:0; } }
+@keyframes ob-stamp{ 0%{ transform:rotate(-8deg) scale(1.35); opacity:0; } 60%{ transform:rotate(-8deg) scale(.96); opacity:1; } 100%{ transform:rotate(-8deg) scale(1); opacity:1; } }
+@keyframes ob-twinkle{ 0%,100%{ opacity:.15; } 50%{ opacity:.9; } }
+.ob-glide{ animation:ob-glide 5s ease-in-out infinite; }
+.ob-path{ animation:ob-dash 1.6s linear infinite; }
+.ob-ripple{ animation:ob-ripple 2.8s ease-out infinite; }
+.ob-stamp{ animation:ob-stamp .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.ob-tw{ animation:ob-twinkle 2.4s ease-in-out infinite; }
+
+/* ============================================================
+   Season map — the passport opened to full screen
+   ============================================================ */
+.fmap{ position:relative; flex:1; min-height:0; overflow:hidden; background:var(--mapbg); display:flex; flex-direction:column; touch-action:none; }
+.fmap-bg{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.fmap .pebble-tex{ background-size:11px 11px; opacity:calc(var(--pebble-o) * .8); }
+.fmap-world{ position:absolute; left:0; top:0; width:100%; height:100%; transform-origin:0 0; cursor:grab; }
+.fmap-world.dragging{ cursor:grabbing; }
+.fmap-world svg{ position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+.fmap-pin{
+  position:absolute; width:18px; height:18px; padding:0; border:0; border-radius:99px; cursor:pointer;
+  transform:translate(-50%,-50%) scale(calc(1 / var(--k, 1)));
+  background:radial-gradient(circle, #fff 0 10%, var(--house-red) 10% 36%, #fff 36% 62%, var(--house-blue) 62% 88%, #fff 88%);
+  box-shadow:0 2px 6px rgba(10,15,18,.45); transition:opacity .25s, width .2s, height .2s;
+}
+.fmap-pin::after{ content:""; position:absolute; inset:-13px; }
+.fmap-pin.home{ box-shadow:0 0 0 2px #fff, 0 2px 6px rgba(10,15,18,.45); }
+.fmap-pin.dim{ opacity:.14; }
+.fmap-pin.sel{ width:40px; height:40px; z-index:3; box-shadow:0 0 0 5px var(--card), 0 8px 18px rgba(10,15,18,.45); }
+.fmap-pin.here{ width:24px; height:24px; box-shadow:0 0 0 4px #fff, 0 3px 9px rgba(10,15,18,.5); }
+.fmap-pin.here::before{ content:""; position:absolute; inset:-1px; border-radius:99px; animation:fmap-pulse 2.1s ease-out infinite; }
+@keyframes fmap-pulse{ 0%{ box-shadow:0 0 0 0 rgba(192,64,44,.45);} 70%{ box-shadow:0 0 0 16px rgba(192,64,44,0);} 100%{ box-shadow:0 0 0 0 rgba(192,64,44,0);} }
+.fmap-tip{
+  position:absolute; transform:translate(-50%, calc(-100% - 16px)) scale(calc(1 / var(--k, 1))); transform-origin:50% 100%;
+  font:600 10px 'Hanken Grotesk'; color:#fff; background:var(--accent); border-radius:7px; padding:3px 8px; white-space:nowrap;
+  box-shadow:0 3px 8px rgba(10,15,18,.35); pointer-events:none;
+}
+.fmap-tip.home{ background:#1b2227; }
+.fmap-float{ position:relative; z-index:10; }
+.fmap-top{ flex:none; display:flex; align-items:center; gap:10px; padding:6px 18px 0; }
+.fmap-card{ background:var(--card); box-shadow:0 8px 22px -10px rgba(15,20,24,.4); }
+.fmap-search{ flex:1; display:flex; align-items:center; gap:9px; border-radius:14px; padding:0 13px; }
+.fmap-search span{ font-size:15px; color:var(--muted); }
+.fmap-search input{ flex:1; min-width:0; min-height:44px; border:0; background:none; font:500 14px 'Hanken Grotesk'; color:var(--ink); outline:none; }
+.fmap-search:focus-within{ box-shadow:0 0 0 3px var(--accent), 0 8px 22px -10px rgba(15,20,24,.4); }
+.fmap-search input:focus-visible{ outline:none; }
+.fmap-round{ width:44px; height:44px; flex:none; border-radius:14px; border:0; display:flex; align-items:center; justify-content:center; font-size:19px; color:var(--ink); cursor:pointer; }
+.fmap-chips{ flex:none; display:flex; gap:7px; padding:12px 18px 0; flex-wrap:wrap; }
+.fmap-chip{ min-height:36px; font:600 12px 'Hanken Grotesk'; color:var(--ink); background:var(--card); border:0; border-radius:99px; padding:7px 14px; cursor:pointer; box-shadow:0 6px 16px -8px rgba(15,20,24,.3); }
+.fmap-chip.on{ color:#fff; background:var(--accent); box-shadow:0 6px 16px -6px var(--accent-glow); }
+.fmap-ctrls{ position:absolute; right:18px; top:50%; transform:translateY(-60%); z-index:10; display:flex; flex-direction:column; gap:12px; align-items:flex-end; }
+.fmap-zoom{ display:flex; flex-direction:column; border-radius:13px; overflow:hidden; }
+.fmap-zoom button{ width:44px; height:44px; border:0; background:var(--card); font:300 22px 'Hanken Grotesk'; color:var(--ink); cursor:pointer; }
+.fmap-zoom button + button{ border-top:1px solid var(--line); }
+.fmap-locate{ width:44px; height:44px; border-radius:13px; border:0; font-size:18px; color:var(--accent); cursor:pointer; }
+.fmap-route{ display:flex; align-items:center; gap:9px; border:0; border-radius:13px; padding:8px 12px; cursor:pointer; text-align:left; min-height:44px; }
+.fmap-route .k{ display:block; font:500 8px 'DM Mono'; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; }
+.fmap-route .v{ display:block; font:700 12px 'Hanken Grotesk'; color:var(--ink); }
+.fmap-sheet{ flex:none; border-radius:24px 24px 0 0; padding:10px 20px max(22px, env(safe-area-inset-bottom)); box-shadow:0 -12px 34px -16px rgba(15,20,24,.45); }
+.fmap-sheet .grab{ width:38px; height:5px; border-radius:99px; background:var(--line); margin:0 auto 14px; }
+.fmap-sheet h2{ font:400 24px 'Instrument Serif'; color:var(--ink); line-height:1; margin:0; }
+.fmap-sheet .meta{ font:500 10px 'DM Mono'; letter-spacing:.1em; color:var(--muted); margin-top:5px; text-transform:uppercase; }
+.fmap-sheet .lnk{ font:600 12px 'Hanken Grotesk'; color:var(--accent-deep); background:none; border:0; cursor:pointer; min-height:44px; padding:0 2px; }
+.fmap-stats{ display:flex; align-items:stretch; background:var(--panel); border-radius:14px; padding:12px 4px; }
+.fmap-stats .cell{ flex:1; text-align:center; }
+.fmap-stats .num{ font:400 22px 'Instrument Serif'; color:var(--ink); line-height:1; white-space:nowrap; }
+.fmap-stats .lab{ font:500 9px 'DM Mono'; letter-spacing:.1em; color:var(--muted); margin-top:4px; }
+.fmap-mini{ display:flex; gap:8px; margin-bottom:14px; }
+.fmap-mini > div{ flex:1; background:var(--panel); border-radius:12px; padding:9px 11px; }
+.fmap-mini .v{ font:400 18px 'Instrument Serif'; color:var(--ink); line-height:1; white-space:nowrap; }
+.fmap-mini .l{ font:500 8px 'DM Mono'; letter-spacing:.08em; color:var(--muted); margin-top:4px; }
+.fmap-hint{ font:500 11px 'Hanken Grotesk'; color:var(--muted); margin-top:12px; text-align:center; }
+.map-expand{ position:absolute; right:12px; top:11px; width:44px; height:44px; border-radius:12px; border:0; background:var(--card); color:var(--ink); font-size:16px; cursor:pointer; box-shadow:0 4px 12px -4px rgba(15,20,24,.35); z-index:2; }
+.map-open{ position:absolute; inset:0; border:0; background:transparent; cursor:zoom-in; padding:0; }
+
+/* ============================================================
+   Club page — the club (people & play) and its ice (facility)
+   Red marks the ice/facility layer, blue the club community.
+   ============================================================ */
+.club-hero{ position:relative; flex:none; height:248px; background:linear-gradient(160deg,#2f6b8f 0%, #1f2d36 100%); overflow:hidden; }
+.club-hero .tex{ position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.18) .9px, transparent 1px); background-size:10px 10px; opacity:var(--pebble-o); }
+.club-hero .shade{ position:absolute; inset:0; background:linear-gradient(to top, rgba(7,11,14,.86) 0%, rgba(7,11,14,.42) 30%, rgba(7,11,14,0) 60%); }
+.club-hero .arc{ position:absolute; right:-54px; top:-54px; width:210px; height:210px; border-radius:99px; opacity:.45;
+  background:radial-gradient(circle, transparent 0 24%, var(--house-red) 24% 30%, transparent 30% 52%, #fff 52% 58%, transparent 58% 80%, var(--house-blue) 80% 86%, transparent 86%); }
+.club-hero .cap{ position:absolute; z-index:4; left:22px; bottom:38px; right:22px; }
+.club-hero h1{ font:400 33px/1.0 'Instrument Serif'; color:#fff; margin:7px 0 0; }
+.club-hero .sub{ font:500 11px 'DM Mono'; letter-spacing:.04em; color:rgba(255,255,255,.82); margin-top:6px; }
+.club-badge{ display:inline-flex; align-items:center; gap:7px; background:rgba(47,111,147,.28); border:1px solid rgba(255,255,255,.28); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border-radius:99px; padding:4px 11px; font:600 10px 'DM Mono'; letter-spacing:.1em; color:#fff; }
+.club-badge .d{ width:6px; height:6px; border-radius:99px; background:#8fc1de; }
+.hero-act{ position:absolute; top:56px; right:18px; z-index:6; display:flex; gap:9px; }
+.hero-act button, .hero-act a{ width:44px; height:44px; border-radius:99px; border:0; background:rgba(255,255,255,.16); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; font-size:17px; color:#fff; cursor:pointer; text-decoration:none; }
+.hero-act button[aria-pressed="true"]{ background:var(--house-blue); }
+.club-body{ flex:1; min-height:0; display:flex; flex-direction:column; padding:0 20px; }
+.club-strip{ position:relative; z-index:5; margin-top:-26px; display:flex; align-items:stretch; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 4px; box-shadow:0 14px 30px -18px rgba(15,20,24,.5); }
+.club-strip .cell{ flex:1; text-align:center; }
+.club-strip .num{ font:400 24px 'Instrument Serif'; color:var(--ink); line-height:1; white-space:nowrap; }
+.club-strip .lab{ display:flex; align-items:center; justify-content:center; gap:4px; margin-top:5px; font:500 9px 'DM Mono'; letter-spacing:.08em; color:var(--muted); }
+.ldot{ display:inline-block; width:7px; height:7px; border-radius:99px; flex:none; }
+.ldot.ice{ background:var(--house-red); }
+.ldot.club{ background:var(--house-blue); }
+.ldot.you{ background:#9aa6ad; }
+.club-strip .ldot{ width:5px; height:5px; }
+.club-head{ flex:none; padding:4px 18px 0; display:flex; align-items:center; gap:12px; }
+.club-head .t{ font:700 16px 'Hanken Grotesk'; color:var(--ink); line-height:1.1; }
+.club-head .k{ display:inline-flex; align-items:center; gap:6px; margin-top:2px; font:500 10px 'DM Mono'; letter-spacing:.08em; color:var(--muted); }
+.club-head .iconbtn{ width:44px; height:44px; border-radius:99px; border:1.5px solid var(--line); background:var(--card); display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--ink); cursor:pointer; text-decoration:none; flex:none; }
+.club-head .iconbtn[aria-pressed="true"]{ background:var(--house-blue); border-color:var(--house-blue); color:#fff; }
+.club-tabs{ flex:none; display:flex; gap:20px; border-bottom:1px solid var(--line); }
+.club-tabs button{ min-height:44px; border:0; background:none; padding:12px 0 9px; font:500 14px 'Hanken Grotesk'; color:var(--muted); cursor:pointer; border-bottom:2.5px solid transparent; margin-bottom:-1px; }
+.club-tabs button[aria-selected="true"]{ font-weight:700; color:var(--ink); border-bottom-color:var(--ink); }
+.club-tabs button[aria-selected="true"].ice{ border-bottom-color:var(--house-red); }
+.club-tabs button[aria-selected="true"].club{ border-bottom-color:var(--house-blue); }
+.club-sec{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.club-sec .lab{ display:inline-flex; align-items:center; gap:7px; font:500 11px 'DM Mono'; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
+.club-sec .add{ font:600 12px 'Hanken Grotesk'; color:var(--accent-deep); background:none; border:0; cursor:pointer; min-height:44px; margin:-12px 0; padding:0 2px; }
+.club-actions{ flex:none; display:flex; gap:10px; padding:12px 20px max(22px, env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--card); }
+.club-actions .b{ flex:1; }
+.b.club-solid{ background:var(--house-blue); color:#fff; box-shadow:0 12px 24px -12px rgba(47,111,147,.55); }
+.b.club-outline{ background:transparent; color:var(--house-blue); border:1.5px solid var(--house-blue); padding:11.5px; }
+.facts{ display:flex; align-items:stretch; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 4px; }
+.facts .cell{ flex:1; text-align:center; }
+.facts .num{ font:400 22px 'Instrument Serif'; color:var(--ink); line-height:1; white-space:nowrap; }
+.facts .lab{ font:500 9px 'DM Mono'; letter-spacing:.08em; color:var(--muted); margin-top:5px; }
+.getthere{ position:relative; height:118px; border-radius:14px; overflow:hidden; background:var(--panel); border:1px solid var(--line); }
+.getthere svg{ position:absolute; inset:0; width:100%; height:100%; }
+.getthere .pin{ position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); width:20px; height:20px; border-radius:99px;
+  background:radial-gradient(circle, #fff 0 9%, var(--house-red) 9% 35%, #fff 35% 61%, var(--house-blue) 61% 86%, #fff 86% 100%); box-shadow:0 0 0 3px rgba(255,255,255,.8), 0 3px 8px rgba(10,15,18,.4); }
+.getthere .bar{ position:absolute; left:11px; bottom:10px; right:11px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.getthere .addr{ font:600 11px 'Hanken Grotesk'; color:var(--ink); background:var(--card); border-radius:8px; padding:6px 10px; box-shadow:0 4px 12px -4px rgba(15,20,24,.3); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.getthere a{ flex:none; display:inline-flex; align-items:center; min-height:44px; font:700 12px 'Hanken Grotesk'; color:#fff; background:var(--accent); border-radius:9px; padding:0 13px; text-decoration:none; }
+.rating{ display:flex; gap:16px; align-items:center; }
+.rating .big{ font:400 46px 'Instrument Serif'; color:var(--ink); line-height:.9; }
+.rating .bars{ flex:1; display:flex; flex-direction:column; gap:5px; }
+.rating .bar{ display:flex; align-items:center; gap:7px; font:500 9px 'DM Mono'; color:var(--muted); }
+.rating .bar i{ flex:1; height:6px; border-radius:99px; background:var(--line); overflow:hidden; }
+.rating .bar i b{ display:block; height:100%; background:var(--accent); }
+.review{ padding:13px; }
+.review .txt{ font:400 14px/1.45 'Hanken Grotesk'; color:var(--ink); }
+
+.ob .statusbar, .fmap-float .statusbar{ position:relative; z-index:5; }
+.ob-classic{ display:flex; align-items:center; justify-content:center; min-height:44px; margin-top:6px; font:600 12px 'Hanken Grotesk'; color:rgba(255,255,255,.72); text-decoration:underline; text-underline-offset:3px; }
+.ob-classic:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
+#club-panel .sub{ font:500 11px 'DM Mono'; color:var(--muted); }
+.sr-only{ position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+
 /* Keyboard and touch affordances stay consistent across the app shell. */
 button, [role="button"]{ touch-action:manipulation; }
 button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible{
@@ -580,7 +838,12 @@ function applyPrefs(){
   root.setAttribute("data-theme", prefs.theme === "arena" ? "arena" : "ice");
   root.style.setProperty("--accent", accentVal());
   root.style.setProperty("--accent-deep", accentDeepVal());
+  var acc = ACCENTS.filter(function(x){return x.key===prefs.accent;})[0];
+  root.style.setProperty("--accent-arena", acc ? acc.deep.arena : "#e58270");
   root.style.setProperty("--pebble-o", prefs.pebble ? "0.6" : "0");
+  var hex = accentVal().replace("#", ""), rgb = [0, 2, 4].map(function(i){ return parseInt(hex.slice(i, i + 2), 16); }).join(",");
+  root.style.setProperty("--accent-soft", "rgba(" + rgb + ",.16)");
+  root.style.setProperty("--accent-glow", "rgba(" + rgb + ",.55)");
   document.querySelector('meta[name="theme-color"]').setAttribute("content", prefs.theme === "arena" ? "#13181b" : "#eceff1");
 }
 
@@ -784,6 +1047,8 @@ var stops = [
     "dates": "SAMPLE STOP",
     "record": "—",
     "here": true,
+    "lat": 50.6745,
+    "lng": -120.3273,
     "x": 86,
     "y": 54,
     "big": true,
@@ -804,6 +1069,8 @@ var stops = [
     "prov": "BC",
     "dates": "JAN 9–11",
     "record": "1–1",
+    "lat": 49.888,
+    "lng": -119.496,
     "x": 70,
     "y": 32,
     "plus": "+3",
@@ -839,6 +1106,8 @@ var stops = [
     "prov": "BC",
     "dates": "DEC 2",
     "record": "1–1",
+    "lat": 50.267,
+    "lng": -119.272,
     "x": 50,
     "y": 68,
     "plus": "+2",
@@ -873,6 +1142,8 @@ var stops = [
     "prov": "AB",
     "dates": "NOV 14–16",
     "record": "1–1",
+    "lat": 51.0447,
+    "lng": -114.0719,
     "x": 30,
     "y": 39,
     "ice": {
@@ -905,6 +1176,8 @@ var stops = [
     "prov": "MB",
     "dates": "OCT 24–26",
     "record": "2–0",
+    "lat": 49.8951,
+    "lng": -97.1384,
     "x": 14,
     "y": 64,
     "ice": {
@@ -1012,7 +1285,12 @@ var spiels = [
 /* SEED:END */
 var me = defaultMe;
 function curler(id){ return (typeof allCurlers==="function"?allCurlers():curlers).filter(function(c){return c.id===id;})[0]; }
-function stop(id){ return stops.filter(function(s){return s.id===id;})[0]; }
+function stop(id){
+  var seeded = stops.filter(function(s){return s.id===id;})[0];
+  if(seeded) return seeded;
+  var c = typeof dirClub === "function" ? dirClub(id) : null;
+  return c ? dirStop(c) : undefined;
+}
 
 // Shared club vocabulary for pickers/autocomplete (from data/curling-clubs.json).
 /* CLUBS:START — generated by scripts/gen-seed.js from data/curling-clubs.json. DO NOT EDIT. */
@@ -1183,6 +1461,170 @@ var CLUB_SUGGESTIONS = [
   "Windy City Curling Club · Villa Park, Illinois",
   "Wine Country Curling Club · Roseville, California",
   "Ybor City Curling Club · Tampa, Florida"
+];
+var CLUB_DIRECTORY = [
+  {"id":"aksarben-curling-club","name":"Aksarben Curling Club","city":"Omaha","state":"Nebraska","region":"Midwest","association":"","iceType":"Arena","sheets":5,"yearFounded":1958,"venue":"UNO Baxter Arena","address":"Baxter Arena, 2425 S 67th St, Omaha, NE 68182","lat":41.23621,"lng":-96.01281},
+  {"id":"albany-curling-club","name":"Albany Curling Club","city":"Albany","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":2,"yearFounded":1955,"venue":"Dedicated facility","address":"117 W McKown Rd, Albany, NY 12203‑5925, United States","lat":42.67567,"lng":-73.84597},
+  {"id":"anchorage-curling-club","name":"Anchorage Curling Club","city":"Anchorage","state":"Alaska","region":"Pacific Northwest & Alaska","association":"","iceType":"Dedicated","sheets":2,"yearFounded":1954,"venue":"Dedicated facility","address":"711 E Loop Rd, Anchorage, AK 99501","lat":61.22915,"lng":-149.8754},
+  {"id":"anthracite-curling-club","name":"Anthracite Curling Club","city":"Wilkes-Barre","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2006,"venue":"Coal St. Park (AHL Penguins practice rink)","address":"38 Coal St, Wilkes‑Barre, PA 18702‑5236, United States","lat":41.24331,"lng":-75.8742},
+  {"id":"appleton-curling-club","name":"Appleton Curling Club","city":"Appleton","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1939,"venue":"Dedicated facility","address":"307 N Westhill Blvd, Appleton, WI 54914","lat":44.26358,"lng":-88.46159},
+  {"id":"ardsley-curling-club","name":"Ardsley Curling Club","city":"Irvington (Ardsley-on-Hudson)","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":3,"yearFounded":1932,"venue":"Dedicated facility","address":"100 N Mountain Dr, Dobbs Ferry, NY 10522, United States","lat":41.02309,"lng":-73.85676},
+  {"id":"aspen-curling-club","name":"Aspen Curling Club","city":"Aspen","state":"Colorado","region":"Mid-America","association":"","iceType":"Arena","sheets":4,"yearFounded":2006,"venue":"Aspen Ice Garden","address":"Aspen Ice Garden, 233 W Hyman Ave, Aspen, CO 81611","lat":39.18934,"lng":-106.82171},
+  {"id":"atlanta-curling-club","name":"Atlanta Curling Club","city":"Atlanta","state":"Georgia","region":"Southeast","association":"","iceType":"Arena","sheets":6,"yearFounded":2010,"venue":"Atlanta Ice Forum","address":"Atlanta IceForum, 2300 Satellite Blvd, Duluth, GA 30097","lat":33.9791,"lng":-84.09054},
+  {"id":"belfast-curling-club","name":"Belfast Curling Club","city":"Belfast","state":"Maine","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":3,"yearFounded":1959,"venue":"Dedicated facility","address":"211 Belmont Ave, Belfast, ME 04915‑7559, United States","lat":44.4138,"lng":-69.05915},
+  {"id":"bemidji-curling-club","name":"Bemidji Curling Club","city":"Bemidji","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":6,"yearFounded":1935,"venue":"Dedicated facility","address":"1230 23rd St NW, Bemidji, MN 56601","lat":47.48965,"lng":-94.89888},
+  {"id":"bend-curling-club","name":"Bend Curling Club","city":"Bend","state":"Oregon","region":"Pacific Northwest & Alaska","association":"","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"The Pavilion","address":"The Pavilion, 1001 SW Bradbury Dr, Bend, OR 97702","lat":44.04862,"lng":-121.32483},
+  {"id":"blackhawk-curling-club","name":"Blackhawk Curling Club","city":"Janesville","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":3,"yearFounded":1965,"venue":"Dedicated facility","address":"1400 Craig Ave, Janesville, WI 53545","lat":42.69084,"lng":-89.00572},
+  {"id":"blackstone-valley-curling-club","name":"Blackstone Valley Curling Club","city":"Hopedale","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"Blackstone Valley IcePlex","address":"121 Plain St, Hopedale, MA 01747‑2107, United States","lat":42.10276,"lng":-71.51476},
+  {"id":"blue-ridge-curling-club","name":"Blue Ridge Curling Club","city":"Charlottesville","state":"Virginia","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"Arena (formerly Main Street Arena)","address":"230 W Main St, Charlottesville, VA 22902‑5034, United States","lat":38.03085,"lng":-78.48327},
+  {"id":"boise-curling-club","name":"Boise Curling Club","city":"Boise","state":"Idaho","region":"Pacific Northwest & Alaska","association":"","iceType":"Arena","sheets":5,"yearFounded":2004,"venue":"Idaho Ice World","address":"Idaho IceWorld, 7072 S Eisenman Rd, Boise, ID 83716","lat":43.53776,"lng":-116.16},
+  {"id":"boston-curling-club","name":"Boston Curling Club","city":"Sudbury","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Paper","sheets":0,"yearFounded":1859,"venue":"N/A (Paper club)","address":"25 W Broadway, South Boston, MA 02127-1015, United States","lat":42.34242,"lng":-71.05671},
+  {"id":"bowling-green-curling-club","name":"Bowling Green Curling Club","city":"Bowling Green","state":"Ohio","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1968,"venue":"Black Swamp Curling Center (dedicated 2017)","address":"Black Swamp Curling Center, 19901 N Dixie Hwy, Bowling Green, OH 43402","lat":41.4432,"lng":-83.65146},
+  {"id":"broadmoor-curling-club","name":"Broadmoor Curling Club","city":"Colorado Springs","state":"Colorado","region":"Mid-America","association":"","iceType":"Arena","sheets":4,"yearFounded":1968,"venue":"World Arena Ice Hall","address":"World Arena Ice Hall, 3205 Venetucci Blvd, Colorado Springs, CO 80906","lat":38.78708,"lng":-104.79292},
+  {"id":"brooklyn-lakeside-curling-club","name":"Brooklyn Lakeside Curling Club","city":"Brooklyn","state":"New York","region":"Northeast","association":"GNCC","iceType":"Arena/Outdoor","sheets":5,"yearFounded":2014,"venue":"LeFrak Center at Prospect Park","address":"171 East Dr, Brooklyn, NY 11225‑6506, United States","lat":40.65732,"lng":-73.96381},
+  {"id":"broomstones-curling-club","name":"Broomstones Curling Club","city":"Wayland","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":1911,"venue":"Dedicated facility (1 Curling Lane)","address":"1 Curling Ln, Wayland, MA 01778, United States","lat":42.34438,"lng":-71.3375},
+  {"id":"bucks-county-curling-club","name":"Bucks County Curling Club","city":"Warminster","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":2010,"venue":"Dedicated facility (year-round)","address":"1185 York Rd, Warminster, PA 18974-2069, United States","lat":40.22455,"lng":-75.09515},
+  {"id":"buffalo-curling-club","name":"Buffalo Curling Club","city":"Buffalo","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":2014,"venue":"Old Buffalo China Complex","address":"91 Buffalo China Rd, Buffalo, NY 14210-1700, United States","lat":42.86893,"lng":-78.82425},
+  {"id":"cache-valley-stone-society","name":"Cache Valley Stone Society","city":"Logan","state":"Utah","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":5,"yearFounded":0,"venue":"Eccles Ice Center","address":"Eccles Ice Center, 2825 N 200 E, North Logan, UT 84341","lat":41.78309,"lng":-111.83885},
+  {"id":"cambridge-curling-club","name":"Cambridge Curling Club","city":"Cambridge","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":6,"yearFounded":1974,"venue":"Dedicated facility","address":"3101 Highway 95 NE, Cambridge, MN 55008","lat":45.57267,"lng":-93.19065},
+  {"id":"cape-cod-curling-club","name":"Cape Cod Curling Club","city":"Falmouth","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":3,"yearFounded":1969,"venue":"Dedicated facility","address":"37 Highfield Dr, Falmouth, MA 02540-2303, United States","lat":41.55768,"lng":-70.62613},
+  {"id":"cedar-rapids-curling-club","name":"Cedar Rapids Curling Club","city":"Cedar Rapids","state":"Iowa","region":"Midwest","association":"","iceType":"Arena","sheets":5,"yearFounded":2012,"venue":"ImOn Ice Arena","address":"ImOn Ice Arena, 1100 Rockford Rd SW, Cedar Rapids, IA 52404","lat":41.96589,"lng":-91.68863},
+  {"id":"charleston-curling-club","name":"Charleston Curling Club","city":"North Charleston","state":"South Carolina","region":"Southeast","association":"","iceType":"Arena","sheets":4,"yearFounded":2017,"venue":"Carolina Ice Palace","address":"Carolina Ice Palace, 7665 Northwoods Blvd, North Charleston, SC 29406","lat":32.93988,"lng":-80.0488},
+  {"id":"charlotte-curling-association","name":"Charlotte Curling Association","city":"Charlotte","state":"North Carolina","region":"Southeast","association":"","iceType":"Dedicated","sheets":4,"yearFounded":2010,"venue":"Dedicated facility (Nov 2014)","address":"6525 Old Statesville Rd, Charlotte, NC 28269","lat":35.31301,"lng":-80.83719},
+  {"id":"chaska-curling-club","name":"Chaska Curling Club","city":"Chaska","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":6,"yearFounded":2015,"venue":"Dedicated facility","address":"Chaska Curling Center, 3210 Chaska Blvd, Chaska, MN 55318","lat":44.78996,"lng":-93.60259},
+  {"id":"chesapeake-curling-club","name":"Chesapeake Curling Club","city":"Easton","state":"Maryland","region":"Mid-Atlantic","association":"GNCC","iceType":"Dedicated","sheets":3,"yearFounded":1980,"venue":"Talbot County Community Center","address":"10028 Ocean Gtwy, Easton, MD 21601-6010, United States","lat":38.82611,"lng":-76.06215},
+  {"id":"chicago-curling-club","name":"Chicago Curling Club","city":"Northbrook","state":"Illinois","region":"Midwest","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1948,"venue":"Dedicated facility","address":"555 Dundee Rd, Northbrook, IL 60062","lat":42.13731,"lng":-87.79268},
+  {"id":"cincinnati-curling-club","name":"Cincinnati Curling Club","city":"West Chester","state":"Ohio","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":3,"yearFounded":2010,"venue":"Dedicated facility (volunteer-built, 2019)","address":"5158 Duff Dr, West Chester, OH 45246","lat":39.30892,"lng":-84.45308},
+  {"id":"circle-city-curling-club","name":"Circle City Curling Club","city":"Anderson","state":"Indiana","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":3,"yearFounded":2007,"venue":"Dedicated facility (opened 2022)","address":"1735 W 53rd St, Unit 3A, Anderson, IN 46013","lat":40.06074,"lng":-85.70631},
+  {"id":"cleveland-skating-club","name":"Cleveland Skating Club","city":"Shaker Heights","state":"Ohio","region":"Great Lakes","association":"","iceType":"Arena","sheets":5,"yearFounded":1957,"venue":"Arena","address":"2500 Kemper Rd, Shaker Heights, OH 44120","lat":41.4906,"lng":-81.59061},
+  {"id":"cloud-city-curling-club","name":"Cloud City Curling Club","city":"Leadville","state":"Colorado","region":"Mid-America","association":"","iceType":"Outdoor","sheets":3,"yearFounded":2014,"venue":"Outdoor","address":"Huck Finn Ice Rink (outdoor), Leadville, CO 80461","lat":39.25093,"lng":-106.2927},
+  {"id":"coastal-carolina-curling-club","name":"Coastal Carolina Curling Club","city":"Wilmington","state":"North Carolina","region":"Southeast","association":"","iceType":"Arena","sheets":4,"yearFounded":2011,"venue":"The Wilmington Ice House","address":"Polar Ice Wilmington (formerly The Wilmington Ice House), 7201 Ogden Business Ln, Wilmington, NC 28411","lat":34.2732,"lng":-77.82177},
+  {"id":"colonial-curling-association","name":"Colonial Curling Association","city":"Worcester","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2015,"venue":"Worcester Ice Center","address":"112 Harding St, Worcester, MA 01604-5466, United States","lat":42.25824,"lng":-71.79606},
+  {"id":"columbus-curling-club","name":"Columbus Curling Club","city":"Columbus","state":"Ohio","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":3,"yearFounded":2004,"venue":"Dedicated facility","address":"2999 Silver Dr, Rear, Columbus, OH 43224","lat":40.02585,"lng":-82.99529},
+  {"id":"copper-country-curling-club","name":"Copper Country Curling Club","city":"Calumet","state":"Michigan","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":2,"yearFounded":1993,"venue":"Drill House (natural ice)","address":"The Drill House (Calumet & Hecla Drill Shop), Calumet, MI 49913","lat":47.24608,"lng":-88.45377},
+  {"id":"coyotes-curling-club","name":"Coyotes Curling Club","city":"Tempe","state":"Arizona","region":"Mountain Pacific","association":"","iceType":"Dedicated","sheets":4,"yearFounded":0,"venue":"Dedicated facility","address":"2202 W Medtronic Way, #101, Tempe, AZ 85281","lat":33.41821,"lng":-111.97251},
+  {"id":"curl-mesabi","name":"Curl Mesabi","city":"Eveleth","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":8,"yearFounded":1998,"venue":"Dedicated facility","address":"Range Recreation Civic Center, 901 Hat Trick Ave, Eveleth, MN 55734","lat":47.47247,"lng":-92.5298},
+  {"id":"curl-san-diego","name":"Curl San Diego","city":"Carlsbad","state":"California","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":5,"yearFounded":0,"venue":"IceTown Carlsbad","address":"Ice Realm Carlsbad (formerly IceTown), 2283 Cosmos Ct, Carlsbad, CA 92011","lat":33.12152,"lng":-117.27023},
+  {"id":"curl-troy","name":"Curl Troy","city":"Troy","state":"Ohio","region":"Great Lakes","association":"","iceType":"Arena/Outdoor","sheets":4,"yearFounded":2010,"venue":"Hobart Arena / RiverScape Park","address":"Hobart Arena, 255 Adams St, Troy, OH 45373","lat":40.04589,"lng":-84.20511},
+  {"id":"curling-club-of-houston","name":"Curling Club of Houston","city":"Houston","state":"Texas","region":"Mid-America","association":"","iceType":"Arena","sheets":5,"yearFounded":1973,"venue":"Bellerive Ice Arena","address":"Bellerive Ice Center, 7300 Bellerive Dr, Houston, TX 77036","lat":29.71341,"lng":-95.51291},
+  {"id":"curling-club-of-the-berkshires","name":"Curling Club of the Berkshires","city":"Pittsfield","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":2014,"venue":"Boys and Girls Club of Pittsfield / neighboring clubs","address":"16 Melville St, Pittsfield, MA 01201‑4711, United States","lat":42.45238,"lng":-73.25182},
+  {"id":"curling-club-of-virginia","name":"Curling Club of Virginia","city":"Richmond","state":"Virginia","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2011,"venue":"Richmond Ice Zone","address":"636 Johnston Willis Dr, Richmond, VA 23236‑3949, United States","lat":37.50349,"lng":-77.59398},
+  {"id":"curlvegas","name":"CurlVegas","city":"Las Vegas","state":"Nevada","region":"Mountain Pacific","association":"","iceType":"Dedicated","sheets":4,"yearFounded":0,"venue":"Dedicated facility (opened 2024)","address":"3525 E Post Rd, Suite 110, Las Vegas, NV 89120","lat":36.07433,"lng":-115.09824},
+  {"id":"dakota-curling-club","name":"Dakota Curling Club","city":"Lakeville","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":4,"yearFounded":2006,"venue":"Dedicated facility (since 2017)","address":"20775 Holt Ave, Lakeville, MN 55044","lat":44.64848,"lng":-93.24174},
+  {"id":"dallas-fort-worth-curling-club","name":"Dallas/Fort Worth Curling Club","city":"Dallas","state":"Texas","region":"Mid-America","association":"","iceType":"Arena","sheets":5,"yearFounded":2002,"venue":"Children's Health StarCenter","address":"1551 Corporate Dr, Unit 175, Irving, TX 75038","lat":32.88926,"lng":-96.9785},
+  {"id":"delta-rocks-curling-club","name":"Delta Rocks Curling Club","city":"Escanaba","state":"Michigan","region":"Great Lakes","association":"","iceType":"Arena","sheets":3,"yearFounded":2002,"venue":"Hannahville Ice & Turf","address":"Hannahville Ice & Turf Complex, 6645 N .75 Dr, Escanaba, MI 49829","lat":45.78774,"lng":-87.08621},
+  {"id":"denver-curling-club","name":"Denver Curling Club","city":"Denver","state":"Colorado","region":"Mid-America","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1965,"venue":"Dedicated facility","address":"Denver Curling Center, 14100 W 7th Ave, Golden, CO 80401","lat":39.72696,"lng":-105.15771},
+  {"id":"derby-city-curling-club","name":"Derby City Curling Club","city":"Louisville","state":"Kentucky","region":"Great Lakes","association":"","iceType":"Arena","sheets":4,"yearFounded":2018,"venue":"Alpine Ice Arena","address":"Alpine Ice Arena, 1825 Gardiner Ln, Louisville, KY 40205","lat":38.20798,"lng":-85.68274},
+  {"id":"des-moines-curling-club","name":"Des Moines Curling Club","city":"West Des Moines","state":"Iowa","region":"Midwest","association":"","iceType":"Arena","sheets":4,"yearFounded":2013,"venue":"MidAmerican Energy RecPlex","address":"MidAmerican Energy Company RecPlex, 6500 Grand Ave, West Des Moines, IA 50266","lat":41.53992,"lng":-93.79883},
+  {"id":"detroit-curling-club","name":"Detroit Curling Club","city":"Ferndale","state":"Michigan","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1885,"venue":"Dedicated facility","address":"1615 E Lewiston Ave, Ferndale, MI 48220","lat":42.46577,"lng":-83.11909},
+  {"id":"diamond-state-curling-club","name":"Diamond State Curling Club","city":"Newark","state":"Delaware","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"Patriot Ice Center","address":"101 John F Campbell Dr, Newark, DE 19711‑5457, United States","lat":39.68211,"lng":-75.72865},
+  {"id":"duluth-curling-club","name":"Duluth Curling Club","city":"Duluth","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":8,"yearFounded":1891,"venue":"Dedicated facility","address":"327 Harbor Dr, Duluth, MN 55802","lat":46.78199,"lng":-92.09807},
+  {"id":"eau-claire-curling-club","name":"Eau Claire Curling Club","city":"Eau Claire","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1876,"venue":"Dedicated facility","address":"5530 Fairview Dr, Eau Claire, WI 54701","lat":44.76255,"lng":-91.46368},
+  {"id":"evergreen-curling-club","name":"Evergreen Curling Club","city":"Portland (Beaverton)","state":"Oregon","region":"Pacific Northwest & Alaska","association":"","iceType":"Dedicated","sheets":3,"yearFounded":2002,"venue":"Dedicated facility (2012)","address":"10950 SW 5th St, Suite 155, Beaverton, OR 97005","lat":45.48375,"lng":-122.78645},
+  {"id":"exmoor-curling-club","name":"Exmoor Curling Club","city":"Highland Park","state":"Illinois","region":"Midwest","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1938,"venue":"Dedicated facility","address":"Exmoor Country Club, 700 Vine Ave, Highland Park, IL 60035","lat":42.19497,"lng":-87.81076},
+  {"id":"fairbanks-curling-club","name":"Fairbanks Curling Club","city":"Fairbanks","state":"Alaska","region":"Pacific Northwest & Alaska","association":"","iceType":"Dedicated","sheets":6,"yearFounded":1905,"venue":"Dedicated facility","address":"1962 2nd Ave, Fairbanks, AK 99701","lat":64.84196,"lng":-147.75918},
+  {"id":"finger-lakes-curling-club","name":"Finger Lakes Curling Club","city":"Ithaca","state":"New York","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2017,"venue":"Community Recreation Center – The Rink","address":"1767 E Shore Dr, Ithaca, NY 14850‑9705, United States","lat":42.51802,"lng":-76.50345},
+  {"id":"fort-wayne-curling-club","name":"Fort Wayne Curling Club","city":"Fort Wayne","state":"Indiana","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":4,"yearFounded":2010,"venue":"Dedicated facility","address":"3837 N Wells St, Fort Wayne, IN 46808","lat":41.11237,"lng":-85.14926},
+  {"id":"four-seasons-curling-club","name":"Four Seasons Curling Club","city":"Blaine","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":6,"yearFounded":2012,"venue":"Fogerty Arena","address":"Fogerty Arena, 9250 Lincoln St NE, Blaine, MN 55434","lat":45.13759,"lng":-93.23929},
+  {"id":"french-creek-curling-club","name":"French Creek Curling Club","city":"Meadville / Erie","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"Meadville Area Rec Complex & Erie Bank Sport Park","address":"800 Thurston Rd, Meadville, PA 16335‑7912, United States","lat":41.63281,"lng":-80.12705},
+  {"id":"frogtown-curling-club","name":"Frogtown Curling Club","city":"St. Paul","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":6,"yearFounded":2010,"venue":"Biff Adams Ice Arena","address":"Biff Adams Arena, 743 Western Ave N, St. Paul, MN 55103","lat":44.96369,"lng":-93.11684},
+  {"id":"grand-rapids-curling-club","name":"Grand Rapids Curling Club","city":"Grand Rapids","state":"Michigan","region":"Great Lakes","association":"","iceType":"Arena","sheets":4,"yearFounded":2020,"venue":"Arena","address":"Cedar Rock Sportsplex, 4758 Cornfield Dr NE, Cedar Springs, MI 49319","lat":43.18672,"lng":-85.55298},
+  {"id":"granite-curling-club-of-seattle","name":"Granite Curling Club of Seattle","city":"Seattle","state":"Washington","region":"Pacific Northwest & Alaska","association":"","iceType":"Dedicated","sheets":5,"yearFounded":1961,"venue":"Dedicated facility","address":"1440 N 128th St, Seattle, WA 98133","lat":47.72291,"lng":-122.34066},
+  {"id":"great-smoky-mountains-curling-club","name":"Great Smoky Mountains Curling Club","city":"Knoxville","state":"Tennessee","region":"Southeast","association":"","iceType":"Arena","sheets":5,"yearFounded":2004,"venue":"Ice Chalet","address":"Ice Chalet, 100 Lebanon St, Knoxville, TN 37919","lat":35.94167,"lng":-83.98008},
+  {"id":"green-bay-curling-club","name":"Green Bay Curling Club","city":"Green Bay","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":3,"yearFounded":1958,"venue":"Dedicated facility","address":"781 Mike McCarthy Way (formerly Potts Ave), Green Bay, WI 54304","lat":44.4962,"lng":-88.05558},
+  {"id":"green-mountain-curling-club","name":"Green Mountain Curling Club","city":"Burlington","state":"Vermont","region":"Northeast","association":"GNCC","iceType":"Dedicated (shared)","sheets":2,"yearFounded":2005,"venue":"Bedford Curling Club (Bedford, QC) shared","address":"15 Rue Marziali, Bedford, QC J0J 1A0, Canada","lat":45.11923,"lng":-72.99535},
+  {"id":"hartford-curling-club","name":"Hartford Curling Club","city":"West Hartford","state":"Connecticut","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":1908,"venue":"Veterans Memorial Ice Rink","address":"56 Buena Vista Rd, West Hartford, CT 06107-3216, United States","lat":41.75039,"lng":-72.76815},
+  {"id":"hibbing-curling-club","name":"Hibbing Curling Club","city":"Hibbing","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":7,"yearFounded":1913,"venue":"Dedicated facility","address":"Memorial Building, 400 E 23rd St, Hibbing, MN 55746","lat":47.42353,"lng":-92.93671},
+  {"id":"hollywood-curling","name":"Hollywood Curling","city":"Los Angeles","state":"California","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":0,"yearFounded":0,"venue":"Valley Ice Center","address":"LA Kings Valley Ice Center, 8750 Van Nuys Blvd, Panorama City, CA 91402","lat":34.22836,"lng":-118.44955},
+  {"id":"inland-northwest-curling-club","name":"Inland Northwest Curling Club","city":"Coeur d'Alene","state":"Idaho","region":"Pacific Northwest & Alaska","association":"","iceType":"Arena","sheets":0,"yearFounded":2020,"venue":"Frontier Ice Arena","address":"Frontier Ice Arena, 3525 W Seltice Way, Coeur d'Alene, ID 83814","lat":47.70322,"lng":-116.83555},
+  {"id":"jacksonville-granite-curling-club","name":"Jacksonville Granite Curling Club","city":"Jacksonville","state":"Florida","region":"Southeast","association":"","iceType":"Arena","sheets":5,"yearFounded":2018,"venue":"Community First Igloo","address":"Community First Igloo, 3605 Philips Hwy, Jacksonville, FL 32207","lat":30.2919,"lng":-81.63351},
+  {"id":"jersey-pinelands-curling-club","name":"Jersey Pinelands Curling Club","city":"Pennsauken Township","state":"New Jersey","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":5,"yearFounded":2014,"venue":"Flyers Skate Zone","address":"6725 River Rd, Pennsauken, NJ 08110‑2640, United States","lat":39.97182,"lng":-75.06169},
+  {"id":"kansas-city-curling-club","name":"Kansas City Curling Club","city":"Blue Springs","state":"Missouri","region":"Midwest","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1987,"venue":"Dedicated facility (opened 2022)","address":"2525 NW South Outer Rd, Blue Springs, MO 64015","lat":39.03209,"lng":-94.29406},
+  {"id":"kettle-moraine-curling-club","name":"Kettle Moraine Curling Club","city":"Hartland","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":5,"yearFounded":1962,"venue":"Dedicated facility","address":"2630 Oakwood Rd, Hartland, WI 53029","lat":43.07628,"lng":-88.37169},
+  {"id":"la-crosse-curling-club","name":"La Crosse Curling Club","city":"La Crosse","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Arena","sheets":5,"yearFounded":0,"venue":"Onalaska Omni Center","address":"Onalaska Omni Center, 255 Riders Club Rd, Onalaska, WI 54650","lat":43.9055,"lng":-91.23898},
+  {"id":"lake-placid-curling-club","name":"Lake Placid Curling Club","city":"Lake Placid","state":"New York","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":0,"venue":"Herb Brooks Arena – Lake Placid Olympic Center","address":"2634 Main St, Lake Placid, NY 12946-3648, United States","lat":44.28347,"lng":-73.98539},
+  {"id":"lake-tahoe-epic-curling","name":"Lake Tahoe Epic Curling","city":"Stateline","state":"Nevada","region":"Mountain Pacific","association":"","iceType":"Dedicated","sheets":2,"yearFounded":0,"venue":"Dedicated facility (opened 2019)","address":"128 Market St, Unit 1A, Stateline, NV 89449","lat":38.96647,"lng":-119.93097},
+  {"id":"lakes-region-curling-association","name":"Lakes Region Curling Association","city":"Wolfeboro","state":"New Hampshire","region":"Northeast","association":"Unaffiliated","iceType":"Arena","sheets":5,"yearFounded":2014,"venue":"Pop Whalen Ice & Arts Center","address":"390 Pine Hill Rd, Wolfeboro, NH 03894-4333, United States","lat":43.60976,"lng":-71.22871},
+  {"id":"lansing-curling-club","name":"Lansing Curling Club","city":"East Lansing","state":"Michigan","region":"Great Lakes","association":"","iceType":"Arena","sheets":5,"yearFounded":2010,"venue":"Suburban Ice East Lansing","address":"Biggby Coffee Ice Cube (formerly Suburban Ice East Lansing), 2810 Hannah Blvd, East Lansing, MI 48823","lat":42.72042,"lng":-84.45423},
+  {"id":"lewiston-curling-club","name":"Lewiston Curling Club","city":"Lewiston","state":"Michigan","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":2,"yearFounded":1960,"venue":"Dedicated facility","address":"4230 County Road 612, Lewiston, MI 49756","lat":44.8841,"lng":-84.30841},
+  {"id":"loggerhead-curling-club","name":"Loggerhead Curling Club","city":"Lake Worth","state":"Florida","region":"Southeast","association":"","iceType":"Arena","sheets":4,"yearFounded":2019,"venue":"Palm Beach Skate Zone","address":"Palm Beach Skate Zone, 8125 Lake Worth Rd, Lake Worth, FL 33467","lat":26.6197,"lng":-80.17534},
+  {"id":"lone-star-curling-club","name":"Lone Star Curling Club","city":"Austin","state":"Texas","region":"Mid-America","association":"","iceType":"Arena","sheets":4,"yearFounded":2006,"venue":"The Pond Hockey Club","address":"The Pond Hockey Club, 9402 United Dr, Austin, TX 78758","lat":30.37907,"lng":-97.73024},
+  {"id":"long-island-curling-club","name":"Long Island Curling Club","city":"Syosset","state":"New York","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2008,"venue":"Long Island Sports Hub","address":"165 Eileen Way, Syosset, NY 11791‑5324, United States","lat":40.80276,"lng":-73.51807},
+  {"id":"loudoun-curling-club","name":"Loudoun Curling Club","city":"Leesburg","state":"Virginia","region":"Mid-Atlantic","association":"Unaffiliated","iceType":"Arena","sheets":0,"yearFounded":0,"venue":"Ion International Training Center","address":"19201 Compass Creek Pkwy, Leesburg, VA 20175-5443, United States","lat":39.08546,"lng":-77.56504},
+  {"id":"lower-cape-curling-club","name":"Lower Cape Curling Club","city":"Orleans","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2018,"venue":"Charles Moore Arena","address":"23 Oconnor Rd, Orleans, MA 02653-3347, United States","lat":41.77445,"lng":-70.00035},
+  {"id":"madison-curling-club","name":"Madison Curling Club","city":"McFarland","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":6,"yearFounded":1921,"venue":"Dedicated facility","address":"4802 Marsh Rd, McFarland, WI 53558","lat":43.03063,"lng":-89.28764},
+  {"id":"mankato-curling-club","name":"Mankato Curling Club","city":"Mankato","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":5,"yearFounded":1903,"venue":"Dedicated facility","address":"Caledonia Community Center, 600 Hope St, Mankato, MN 56001","lat":44.16858,"lng":-93.97489},
+  {"id":"marshfield-curling-club","name":"Marshfield Curling Club","city":"Marshfield","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":3,"yearFounded":1976,"venue":"Dedicated facility","address":"1500 S Vine Ave, Marshfield, WI 54449","lat":44.6542,"lng":-90.17493},
+  {"id":"mayfield-curling-club","name":"Mayfield Curling Club","city":"Warrensville Heights","state":"Ohio","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1962,"venue":"Dedicated facility","address":"23103 Miles Rd, Suite D, Warrensville Heights, OH 44128","lat":41.42461,"lng":-81.51608},
+  {"id":"medford-curling-club","name":"Medford Curling Club","city":"Medford","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1914,"venue":"Dedicated facility","address":"525 S Whelen Ave, Medford, WI 54451","lat":45.13403,"lng":-90.34465},
+  {"id":"merrimack-valley-curling-club","name":"Merrimack Valley Curling Club","city":"Merrimack","state":"New Hampshire","region":"Northeast","association":"","iceType":"Dedicated (shared)","sheets":4,"yearFounded":2006,"venue":"Nashua Country Club (shared)","address":"25 Fairway St, Nashua, NH 03060‑5169, United States","lat":42.74083,"lng":-71.44611},
+  {"id":"mid-south-curling-club","name":"Mid-South Curling Club","city":"Olive Branch","state":"Mississippi","region":"Southeast","association":"","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"Mid-South Ice House","address":"Mid-South Ice House, 10705 Ridgeway Industrial Dr, Olive Branch, MS 38654","lat":34.97211,"lng":-89.80121},
+  {"id":"midland-curling-club","name":"Midland Curling Club","city":"Midland","state":"Michigan","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1962,"venue":"Dedicated facility","address":"Greater Midland Community Center, 2205 S Jefferson Ave, Midland, MI 48640","lat":43.61823,"lng":-84.22786},
+  {"id":"milwaukee-curling-club","name":"Milwaukee Curling Club","city":"Cedarburg","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":5,"yearFounded":1845,"venue":"Dedicated facility","address":"Ozaukee County Fairgrounds, W67 N890 Washington Ave, Cedarburg, WI 53012","lat":43.30828,"lng":-87.99296},
+  {"id":"morgantown-curling-club","name":"Morgantown Curling Club","city":"Morgantown","state":"West Virginia","region":"Mid-Atlantic","association":"USCA At-Large","iceType":"Arena","sheets":3,"yearFounded":2018,"venue":"Morgantown Ice Arena","address":"1001 Mississippi St, Morgantown, WV 26501‑6838, United States","lat":39.61039,"lng":-79.9584},
+  {"id":"mount-washington-valley-curling-club","name":"Mount Washington Valley Curling Club","city":"Conway","state":"New Hampshire","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2011,"venue":"Ham Arena","address":"87 W Main St, Conway, NH 03818-6142, United States","lat":43.97498,"lng":-71.12741},
+  {"id":"nantucket-curling-club","name":"Nantucket Curling Club","city":"Nantucket","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2016,"venue":"Nantucket Ice Community Rink","address":"10 Backus Ln, Nantucket, MA 02554-6019, United States","lat":41.27001,"lng":-70.09729},
+  {"id":"nashua-country-club","name":"Nashua Country Club","city":"Nashua","state":"New Hampshire","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":1928,"venue":"Dedicated facility","address":"25 Fairway St, Nashua, NH 03060‑5169, United States","lat":42.74083,"lng":-71.44611},
+  {"id":"nashville-curling-club","name":"Nashville Curling Club","city":"Nashville","state":"Tennessee","region":"Southeast","association":"","iceType":"Dedicated","sheets":0,"yearFounded":0,"venue":"Tee Line Nashville (curling/bowling venue)","address":"Tee Line Nashville, 106 Duluth Ave, Nashville, TN 37209","lat":36.15781,"lng":-86.86745},
+  {"id":"new-pond-curling-club","name":"New Pond Curling Club","city":"Walpole","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Outdoor","sheets":1,"yearFounded":1998,"venue":"Outdoor","address":"17 McKinley Ave, Walpole, MA 02081‑2236, United States","lat":42.17388,"lng":-71.23851},
+  {"id":"new-york-caledonian-curling-club","name":"New York Caledonian Curling Club","city":"Bronxville","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated (shared)","sheets":3,"yearFounded":1855,"venue":"Ardsley Curling Club (shared)","address":"100 N Mountain Dr, Dobbs Ferry, NY 10522, United States","lat":41.02309,"lng":-73.85676},
+  {"id":"nittany-valley-curling-club","name":"Nittany Valley Curling Club","city":"State College","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2019,"venue":"Pegula Ice Arena","address":"250 N University Dr, University Park, PA 16802, United States","lat":40.80662,"lng":-77.857},
+  {"id":"norfolk-curling-club","name":"Norfolk Curling Club","city":"Norfolk","state":"Connecticut","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":2,"yearFounded":1956,"venue":"Dedicated facility","address":"70 Golf Dr, Norfolk, CT 06058‑1216, United States","lat":41.9821,"lng":-73.21549},
+  {"id":"north-end-curling-club","name":"North End Curling Club","city":"Boston","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":2017,"venue":"Steriti Ice Arena","address":"561 Commercial St, Boston, MA 02109‑1000, United States","lat":42.36823,"lng":-71.05725},
+  {"id":"nutmeg-curling-club","name":"Nutmeg Curling Club","city":"Bridgeport","state":"Connecticut","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":3,"yearFounded":1960,"venue":"Wonderland of Ice","address":"123 Glenwood Ave, Bridgeport, CT 06610-1622, United States","lat":41.20436,"lng":-73.18769},
+  {"id":"ocean-state-curling-club","name":"Ocean State Curling Club","city":"Smithfield","state":"Rhode Island","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2009,"venue":"Smithfield Municipal Ice Rink","address":"109 Pleasant View Ave, Smithfield, RI 02917-2144, United States","lat":41.88402,"lng":-71.54034},
+  {"id":"ogden-curling-club","name":"Ogden Curling Club","city":"Ogden","state":"Utah","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":6,"yearFounded":0,"venue":"Weber County Ice Sheet","address":"Weber County Ice Sheet, 4390 Harrison Blvd, Ogden, UT 84403","lat":41.18346,"lng":-111.94697},
+  {"id":"orange-county-curling-club","name":"Orange County Curling Club","city":"Irvine","state":"California","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":5,"yearFounded":0,"venue":"Great Park Ice Arena","address":"Great Park Ice & FivePoint Arena, 888 Ridge Valley, Irvine, CA 92618","lat":33.67785,"lng":-117.7448},
+  {"id":"orlando-curling-club","name":"Orlando Curling Club","city":"Kissimmee","state":"Florida","region":"Southeast","association":"","iceType":"Arena","sheets":5,"yearFounded":2014,"venue":"Ice Factory of Central Florida","address":"Ice Factory of Central Florida, 2221 Partin Settlement Rd, Kissimmee, FL 34744","lat":28.27965,"lng":-81.35378},
+  {"id":"palmer-curling-club","name":"Palmer Curling Club","city":"Palmer","state":"Alaska","region":"Pacific Northwest & Alaska","association":"","iceType":"Arena","sheets":3,"yearFounded":2019,"venue":"MTA Center","address":"Palmer Sports Center (formerly MTA Events Center), 1317 S Kerry Weiland Ct, Palmer, AK 99645","lat":61.59148,"lng":-149.10675},
+  {"id":"palmetto-curling-club","name":"Palmetto Curling Club","city":"Greenville","state":"South Carolina","region":"Southeast","association":"","iceType":"Arena","sheets":4,"yearFounded":2010,"venue":"Greenville County Pavilion","address":"Pavilion Recreation Complex, 400 Scottswood Rd, Taylors, SC 29687","lat":34.88505,"lng":-82.30119},
+  {"id":"park-city-curling-club","name":"Park City Curling Club","city":"Park City","state":"Utah","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":6,"yearFounded":0,"venue":"Park City Ice Arena","address":"Park City Ice Arena, 600 Gillmor Way, Park City, UT 84060","lat":40.68226,"lng":-111.47052},
+  {"id":"pawcatuck-river-curling-club","name":"Pawcatuck River Curling Club","city":"Westerly","state":"Rhode Island","region":"Northeast","association":"GNCC","iceType":"Arena/Outdoor","sheets":2,"yearFounded":2023,"venue":"Washington Trust Ice Rink","address":"61 Main St, Westerly, RI 02891‑2163, United States","lat":41.37608,"lng":-71.83193},
+  {"id":"peachtree-curling-association","name":"Peachtree Curling Association","city":"Marietta","state":"Georgia","region":"Southeast","association":"","iceType":"Dedicated","sheets":3,"yearFounded":2015,"venue":"Dedicated facility","address":"4880 Lower Roswell Rd, Suite 910, Marietta, GA 30068","lat":33.96468,"lng":-84.41001},
+  {"id":"petersham-curling-club","name":"Petersham Curling Club","city":"Petersham","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":2,"yearFounded":1960,"venue":"Dedicated facility","address":"250 N Main St, Petersham, MA 01366-9503, United States","lat":42.5223,"lng":-72.18262},
+  {"id":"philadelphia-curling-club","name":"Philadelphia Curling Club","city":"Paoli","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Dedicated","sheets":2,"yearFounded":1957,"venue":"Dedicated facility","address":"65 Plank Ave, Paoli, PA 19301‑1724, United States","lat":40.04253,"lng":-75.49097},
+  {"id":"pine-tree-curling-club","name":"Pine Tree Curling Club","city":"Portland","state":"Maine","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":5,"yearFounded":2015,"venue":"William B. Troubh Ice Arena","address":"225 Park Ave, Portland, ME 04102-2909, United States","lat":43.6565,"lng":-70.27626},
+  {"id":"pittsburgh-curling-club","name":"Pittsburgh Curling Club","city":"Pittsburgh","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":2002,"venue":"Dedicated facility (dedicated as of Feb 2020)","address":"491 McCoy Rd, McKees Rocks, PA 15136-2045, United States","lat":40.47759,"lng":-80.07755},
+  {"id":"plainfield-curling-club","name":"Plainfield Curling Club","city":"South Plainfield","state":"New Jersey","region":"Mid-Atlantic","association":"GNCC","iceType":"Dedicated","sheets":2,"yearFounded":1963,"venue":"Dedicated facility","address":"133 McKinley St, South Plainfield, NJ 07080, United States","lat":40.55561,"lng":-74.41254},
+  {"id":"plymouth-rocks-curling-club","name":"Plymouth Rocks Curling Club","city":"Plymouth","state":"New Hampshire","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":2014,"venue":"Plymouth State Ice Arena","address":"129 RT-175, Holderness, NH 03245-5051, United States","lat":43.73044,"lng":-71.61305},
+  {"id":"portage-curling-club","name":"Portage Curling Club","city":"Portage","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1850,"venue":"Dedicated facility","address":"107 W Albert St, Portage, WI 53901","lat":43.54919,"lng":-89.46664},
+  {"id":"potomac-curling-club","name":"Potomac Curling Club","city":"Laurel","state":"Maryland","region":"Mid-Atlantic","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":1961,"venue":"National Capital Curling Center (The Gardens Ice House)","address":"13810 Old Gunpowder Rd, Laurel, MD 20707-3116, United States","lat":39.07854,"lng":-76.92097},
+  {"id":"princeton-university-curling-club","name":"Princeton University Curling Club","city":"Princeton","state":"New Jersey","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":2020,"venue":"Arena (shared)","address":"Hobey Baker Rink, Princeton University, Princeton, NJ 08544","lat":40.34723,"lng":-74.6578},
+  {"id":"rail-city-curling-club","name":"Rail City Curling Club","city":"Altoona","state":"Pennsylvania","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":2018,"venue":"Arena (unnamed)","address":"186 Schoolhouse Rd, Ebensburg, PA 15931, United States","lat":40.48989,"lng":-78.74421},
+  {"id":"rice-lake-curling-club","name":"Rice Lake Curling Club","city":"Rice Lake","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1967,"venue":"Dedicated facility","address":"912 S Wisconsin Ave, Rice Lake, WI 54868","lat":45.49017,"lng":-91.74665},
+  {"id":"road-runner-curling-club","name":"Road Runner Curling Club","city":"Albuquerque","state":"New Mexico","region":"Mid-America","association":"","iceType":"Arena","sheets":2,"yearFounded":2017,"venue":"Outpost Ice Arena (tunnel)","address":"Outpost Ice Arenas, 9530 Tramway Blvd NE, Albuquerque, NM 87122","lat":35.18915,"lng":-106.4954},
+  {"id":"roanoke-valley-curling-club","name":"Roanoke Valley Curling Club","city":"Roanoke","state":"Virginia","region":"Mid-Atlantic","association":"GNCC","iceType":"Arena","sheets":0,"yearFounded":0,"venue":"Berglund Center","address":"710 Williamson Rd NE, Roebuck, VA 24016‑2024, United States","lat":37.28003,"lng":-79.93574},
+  {"id":"rochester-curling-club","name":"Rochester Curling Club","city":"Rochester","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":1961,"venue":"Dedicated facility","address":"71 Deep Rock Rd, Rochester, NY 14624‑3519, United States","lat":43.12851,"lng":-77.68017},
+  {"id":"rock-creek-curling","name":"Rock Creek Curling","city":"Lafayette","state":"Colorado","region":"Mid-America","association":"","iceType":"Dedicated","sheets":6,"yearFounded":2021,"venue":"Dedicated facility","address":"1405 Overlook Dr, Lafayette, CO 80026","lat":39.9769,"lng":-105.06874},
+  {"id":"rocket-city-curling-club","name":"Rocket City Curling Club","city":"Huntsville","state":"Alabama","region":"Southeast","association":"","iceType":"Arena","sheets":5,"yearFounded":2018,"venue":"Huntsville Ice Sports Center","address":"Huntsville Ice Sports Center, 3185 Leeman Ferry Rd, Huntsville, AL 35801","lat":34.69627,"lng":-86.59084},
+  {"id":"rutland-rocks-curling-club","name":"Rutland Rocks Curling Club","city":"Rutland","state":"Vermont","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":5,"yearFounded":2007,"venue":"Giorgetti Arena","address":"2 Oak St Ext, Rutland, VT 05701‑5105, United States","lat":43.61692,"lng":-72.99125},
+  {"id":"san-francisco-bay-area-curling-club","name":"San Francisco Bay Area Curling Club","city":"Oakland","state":"California","region":"Mountain Pacific","association":"","iceType":"Dedicated","sheets":5,"yearFounded":0,"venue":"Dedicated facility","address":"8450 Enterprise Way, Oakland, CA 94621","lat":37.74357,"lng":-122.19366},
+  {"id":"schenectady-curling-club","name":"Schenectady Curling Club","city":"Schenectady","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":1907,"venue":"Dedicated facility","address":"1084 Balltown Rd, Schenectady, NY 12309-5930, United States","lat":42.80532,"lng":-73.8923},
+  {"id":"silicon-valley-curling-club","name":"Silicon Valley Curling Club","city":"San Jose / Fremont","state":"California","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":5,"yearFounded":0,"venue":"Solar4America Ice","address":"Sharks Ice at Fremont (formerly Solar4America Ice), 44388 Old Warm Springs Blvd, Fremont, CA 94538","lat":37.50706,"lng":-121.94365},
+  {"id":"south-shore-curling-club","name":"South Shore Curling Club","city":"Bridgewater","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":5,"yearFounded":2010,"venue":"Bridgewater Ice Arena","address":"20 Bedford Park, Bridgewater, MA 02324-3027, United States","lat":41.95271,"lng":-70.97111},
+  {"id":"st-louis-curling-club","name":"St. Louis Curling Club","city":"Creve Coeur","state":"Missouri","region":"Midwest","association":"","iceType":"Arena","sheets":5,"yearFounded":2007,"venue":"Creve Coeur Ice Arena","address":"Creve Coeur Ice Arena, 11400 Olde Cabin Rd, Creve Coeur, MO 63141","lat":38.6669,"lng":-90.43342},
+  {"id":"st-paul-curling-club","name":"St. Paul Curling Club","city":"St. Paul","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":8,"yearFounded":1912,"venue":"Dedicated facility","address":"470 Selby Ave, St. Paul, MN 55102","lat":44.94647,"lng":-93.11994},
+  {"id":"steamboat-springs-curling-club","name":"Steamboat Springs Curling Club","city":"Steamboat Springs","state":"Colorado","region":"Mid-America","association":"","iceType":"Arena","sheets":5,"yearFounded":2018,"venue":"Howelsen Ice Arena","address":"Howelsen Ice Arena, 285 Howelsen Pkwy, Steamboat Springs, CO 80487","lat":40.48293,"lng":-106.8385},
+  {"id":"stevens-point-curling-club","name":"Stevens Point Curling Club","city":"Stevens Point","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":0,"venue":"Sentry Curling Center","address":"Sentry Curling Center, 1515 Maple Dr, Plover, WI 54467","lat":44.45005,"lng":-89.52069},
+  {"id":"superior-curling-club","name":"Superior Curling Club","city":"Superior","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1893,"venue":"Dedicated facility","address":"4700 Tower Ave, Superior, WI 54880","lat":46.68158,"lng":-92.10412},
+  {"id":"tampa-bay-curling-club","name":"Tampa Bay Curling Club","city":"Wesley Chapel","state":"Florida","region":"Southeast","association":"","iceType":"Arena","sheets":5,"yearFounded":2017,"venue":"AdventHealth Center Ice","address":"AdventHealth Center Ice, 3173 Cypress Ridge Blvd, Wesley Chapel, FL 33544","lat":28.19584,"lng":-82.38095},
+  {"id":"telluride-curling-club","name":"Telluride Curling Club","city":"Telluride","state":"Colorado","region":"Mid-America","association":"","iceType":"Arena","sheets":2,"yearFounded":2014,"venue":"Hanley Ice Rink","address":"Hanley Ice Rink, 500 E Colorado Ave, Telluride, CO 81435","lat":37.93489,"lng":-107.80612},
+  {"id":"the-country-club","name":"The Country Club","city":"Chestnut Hill (Brookline)","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":4,"yearFounded":1882,"venue":"Private golf club facility","address":"191 Clyde St, Chestnut Hill, MA 02467-2903, United States","lat":42.31499,"lng":-71.14853},
+  {"id":"traverse-city-curling-club","name":"Traverse City Curling Club","city":"Traverse City","state":"Michigan","region":"Great Lakes","association":"","iceType":"Dedicated","sheets":5,"yearFounded":2014,"venue":"Dedicated facility (2023)","address":"1712 S Garfield Ave, Traverse City, MI 49686","lat":44.73602,"lng":-85.59696},
+  {"id":"triangle-curling-club","name":"Triangle Curling Club","city":"Durham","state":"North Carolina","region":"Southeast","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1995,"venue":"Dedicated facility (Apr 2015)","address":"2310 So-Hi Dr, Durham, NC 27703","lat":35.94219,"lng":-78.87409},
+  {"id":"tulsa-curling-club","name":"Tulsa Curling Club","city":"Tulsa","state":"Oklahoma","region":"Mid-America","association":"","iceType":"Arena","sheets":5,"yearFounded":2012,"venue":"WeStreet Ice Center","address":"WeStreet Ice Center, 4143 S Yale Ave, Tulsa, OK 74135","lat":36.10158,"lng":-95.91995},
+  {"id":"two-harbors-curling-club","name":"Two Harbors Curling Club","city":"Two Harbors","state":"Minnesota","region":"Minnesota","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1963,"venue":"Dedicated facility","address":"1349 Highway 61, Two Harbors, MN 55616","lat":47.027,"lng":-91.66436},
+  {"id":"upper-valley-curling-club","name":"Upper Valley Curling Club","city":"White River Junction / Woodstock","state":"Vermont","region":"Northeast","association":"GNCC","iceType":"Arena","sheets":4,"yearFounded":2008,"venue":"Barwood Arena (Winter) / Union Arena (Summer)","address":"451 Highland Ave, White River Junction, VT 05001, United States","lat":43.65713,"lng":-72.32307},
+  {"id":"utah-olympic-oval-curling-club","name":"Utah Olympic Oval Curling Club","city":"Salt Lake City","state":"Utah","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":6,"yearFounded":0,"venue":"Utah Olympic Oval (2002 Olympic speedskating oval)","address":"Utah Olympic Oval, 5662 S Cougar Ln (4800 W), Kearns, UT 84118","lat":40.64787,"lng":-112.00871},
+  {"id":"utica-curling-club","name":"Utica Curling Club","city":"Whitesboro","state":"New York","region":"Northeast","association":"GNCC","iceType":"Dedicated","sheets":6,"yearFounded":1868,"venue":"Dedicated facility","address":"8300 Clark Mills Rd, Whitesboro, NY 13492-3903, United States","lat":43.10419,"lng":-75.33926},
+  {"id":"waltham-curling-club","name":"Waltham Curling Club","city":"Triumph","state":"Illinois","region":"Midwest","association":"","iceType":"Dedicated","sheets":3,"yearFounded":1884,"venue":"Dedicated facility","address":"3926 E 758th St, Triumph, IL 61371","lat":41.50196,"lng":-89.01983},
+  {"id":"waupaca-curling-club","name":"Waupaca Curling Club","city":"Waupaca","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1879,"venue":"Dedicated facility","address":"216 S Franklin St, Waupaca, WI 54981","lat":44.35632,"lng":-89.08819},
+  {"id":"wausau-curling-club","name":"Wausau Curling Club","city":"Wausau","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":8,"yearFounded":1896,"venue":"Dedicated facility","address":"Wausau Curling Center, 1920 Curling Way, Wausau, WI 54403","lat":44.93701,"lng":-89.61129},
+  {"id":"wauwatosa-curling-club","name":"Wauwatosa Curling Club","city":"Wauwatosa","state":"Wisconsin","region":"Wisconsin","association":"","iceType":"Dedicated","sheets":4,"yearFounded":1921,"venue":"Dedicated facility","address":"Hart Park (Muellner Building), 7300 W Chestnut St, Wauwatosa, WI 53213","lat":43.04616,"lng":-88.00356},
+  {"id":"weston-curling-club","name":"Weston Curling Club","city":"Weston","state":"Massachusetts","region":"Northeast","association":"GNCC","iceType":"Dedicated (shared)","sheets":4,"yearFounded":1960,"venue":"Broomstones CC (shared)","address":"1 Curling Ln, Wayland, MA 01778, United States","lat":42.34438,"lng":-71.3375},
+  {"id":"wilmette-curling-club","name":"Wilmette Curling Club","city":"Wilmette","state":"Illinois","region":"Midwest","association":"","iceType":"Dedicated (shared)","sheets":4,"yearFounded":1968,"venue":"Chicago Curling Club (shared)","address":"Chicago Curling Club (shared), 555 Dundee Rd, Northbrook, IL 60062","lat":42.13731,"lng":-87.79268},
+  {"id":"windy-city-curling-club","name":"Windy City Curling Club","city":"Villa Park","state":"Illinois","region":"Midwest","association":"","iceType":"Dedicated","sheets":3,"yearFounded":2014,"venue":"Dedicated facility","address":"146 W Roosevelt Rd, Villa Park, IL 60181","lat":41.86203,"lng":-87.98124},
+  {"id":"wine-country-curling-club","name":"Wine Country Curling Club","city":"Roseville","state":"California","region":"Mountain Pacific","association":"","iceType":"Arena","sheets":5,"yearFounded":0,"venue":"Skatetown Ice Arena","address":"Skatetown Ice Arena, 1009 Orlando Ave, Roseville, CA 95661","lat":38.72755,"lng":-121.28548}
 ];
 /* CLUBS:END */
 
@@ -1379,14 +1821,32 @@ function visitedStops(){
    without deleting a user's separate local season data.
    ============================================================ */
 var AUTH_KEY = "curlplan-hifi-auth-v1";
+var POSITIONS = ["Skip","Vice","Second","Lead"];
+var EXPERIENCE = ["First season","A few years","Veteran"];
 var auth = loadAuth();
 function defaultAuth(){ return { session:null }; }
+/* A device profile is not an account: a name, position and home club kept in
+   this browser only. It never carries an email, password or token. */
+function cleanProfile(p){
+  if(!p || typeof p !== "object") return null;
+  var name = typeof p.name === "string" ? p.name.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  if(!name) return null;
+  return {
+    name:name,
+    role:POSITIONS.indexOf(p.role) > -1 ? p.role : "Skip",
+    exp:EXPERIENCE.indexOf(p.exp) > -1 ? p.exp : "A few years",
+    clubId:(typeof p.clubId === "string" && dirClub(p.clubId)) ? p.clubId : null
+  };
+}
 function loadAuth(){
   var d = defaultAuth();
   var raw = readJSON(AUTH_KEY);
   if(raw && typeof raw === "object"){
+    var profile = cleanProfile(raw.profile);
+    if(profile) d.profile = profile;
     if(raw.session === "demo") d.session = "demo";
-    if(Array.isArray(raw.users) || raw.session !== d.session) writeJSON(AUTH_KEY, d);
+    else if(raw.session === "local" && profile) d.session = "local";
+    if(Array.isArray(raw.users) || raw.session !== d.session || JSON.stringify(raw.profile || null) !== JSON.stringify(d.profile || null)) writeJSON(AUTH_KEY, d);
   }
   return d;
 }
@@ -1395,13 +1855,72 @@ function currentUser(){
   if(auth.session === "demo"){
     return { id:"demo", name:defaultMe.name, email:"demo@curlplan.app", club:defaultMe.club, role:defaultMe.role, prov:defaultMe.prov, demo:true };
   }
+  if(auth.session === "local" && auth.profile){
+    var c = dirClub(auth.profile.clubId);
+    return { id:"local", name:auth.profile.name, club:c ? c.name : "No home club yet", role:auth.profile.role, prov:c ? stateAbbr(c.state) : "", local:true };
+  }
   return null;
 }
 function activeMe(){
+  var u = currentUser();
+  if(u && u.local){
+    return { name:u.name, initials:initialsOf(u.name) || "ME", role:u.role, club:u.club, prov:u.prov,
+      season:"Season " + seasonLabel() + " · on this device", stats:{ clubs:0, prov:0, games:0, win:0 } };
+  }
   return defaultMe;
 }
 function refreshMe(){ me = activeMe(); }
 function signOut(){ auth.session = null; saveAuth(); }
+/* the curling season turns over in late summer: Dec 2026 is "2026–27" */
+function seasonLabel(d){
+  d = d || new Date();
+  var y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+  return y + "–" + String(y + 1).slice(2);
+}
+
+/* ============================================================
+   Club directory (data/curling-clubs.json via gen-seed) as stops
+   ============================================================ */
+var US_STATES = { "Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE",
+  "District of Columbia":"DC","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS",
+  "Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS",
+  "Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY",
+  "North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI",
+  "South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA",
+  "West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY" };
+function stateAbbr(name){ return US_STATES[name] || String(name || "").slice(0, 2).toUpperCase(); }
+function dirClub(id){
+  if(!id) return null;
+  for(var i = 0; i < CLUB_DIRECTORY.length; i++) if(CLUB_DIRECTORY[i].id === id) return CLUB_DIRECTORY[i];
+  return null;
+}
+/* three-letter code from a club name: "Jersey Pinelands Curling Club" -> JPC */
+function clubCode(name){
+  var words = String(name || "").replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(function(w){
+    return w && !/^(the|of|and|curling|club|cc|association|center|centre)$/i.test(w);
+  });
+  var code = words.length >= 2 ? words.slice(0, 3).map(function(w){ return w[0]; }).join("") : (words[0] || name || "?").slice(0, 3);
+  return code.toUpperCase();
+}
+var _dirStops = {};
+function dirStop(c){
+  if(!_dirStops[c.id]){
+    _dirStops[c.id] = { id:c.id, code:clubCode(c.name), name:c.name, club:c.name, prov:stateAbbr(c.state), city:c.city,
+      dates:"", record:"—", lat:c.lat, lng:c.lng, ice:{ speed:"—", speedSec:"—", curl:"—", rec:"—" },
+      games:[], met:[], dir:c };
+  }
+  return _dirStops[c.id];
+}
+/* clubs matching a free-text query over name, city, state and venue */
+function searchClubs(q){
+  q = String(q || "").trim().toLowerCase();
+  if(!q) return [];
+  var terms = q.split(/\s+/);
+  return CLUB_DIRECTORY.filter(function(c){
+    var hay = (c.name + " " + c.city + " " + c.state + " " + stateAbbr(c.state) + " " + c.venue + " " + c.region).toLowerCase();
+    return terms.every(function(t){ return hay.indexOf(t) > -1; });
+  });
+}
 
 /* ============================================================
    Shared render helpers
@@ -1473,25 +1992,338 @@ function tabbar(active){
 /* ============================================================
    Views
    ============================================================ */
+/* ============================================================
+   Onboarding — "First trip down the sheet". Signed-out visitors
+   land here: name and position, home ice from the club directory,
+   how the season starts, how the ice looks. Everything stays on
+   this device; no email, password or token is ever asked for.
+   ============================================================ */
+var ob = { step:1, name:"", role:"Skip", exp:"A few years", clubId:null, q:"", start:"clean" };
+function resetOnboarding(){
+  var p = auth.profile || {};
+  var c = dirClub(p.clubId);
+  ob = { step:1, name:p.name || "", role:p.role || "Skip", exp:p.exp || "A few years",
+    clubId:c ? c.id : null, q:c ? c.name : "", start:"clean" };
+}
+function rockHTML(size, full){
+  return '<div class="rock" style="--s:' + size + 'px;" aria-hidden="true"><i class="r-sh"></i><i class="r-body"></i>' +
+    (full ? '<i class="r-band"></i>' : '') + '<i class="r-cap"></i><i class="r-ins"></i>' +
+    (full ? '<i class="r-stem"></i>' : '') + '<i class="r-hdl"></i>' + (full ? '<i class="r-gl"></i>' : '') + '</div>';
+}
+/* back button + the progress sheet: the stone slides toward the house */
+function obTop(step){
+  var pct = [0, 6, 24, 42, 60, 78, 100][step];
+  return '<div class="ob-top">' +
+    '<button type="button" class="ob-back" data-action="ob-back" aria-label="Back">‹</button>' +
+    '<div class="ob-sheet" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="' + step + '">' +
+      '<div class="fill" style="width:' + pct + '%;"></div><div class="hog"></div><div class="house-disc tee"></div>' +
+      '<div class="stone" style="left:' + pct + '%;">' + rockHTML(26) + '</div>' +
+    '</div>' +
+    '<span class="ob-count">' + step + '/6</span></div>';
+}
+function obCta(label, action, disabled, id){
+  return '<button type="button" class="ob-cta"' + (id ? ' id="' + id + '"' : '') + ' data-action="' + action + '"' +
+    (disabled ? ' aria-disabled="true"' : '') + '>' + esc(label) + '</button>';
+}
+function obFrame(step, body, foot){
+  return '<div class="pebble-tex"></div>' + statusbar(false) + obTop(step) +
+    '<div class="ob-body">' + body + '</div><div class="ob-foot">' + foot + '</div>';
+}
+function obHomeClub(){ return dirClub(ob.clubId); }
+function obClubShort(){ var c = obHomeClub(); return c ? clubShort(c.name) : ""; }
+
 function viewAuth(){
-  return statusbar(false) +
-    '<div class="appbar"><div class="brand"><span class="ring"></span><b>CurlPlan</b></div></div>' +
-    '<div class="auth-wrap">' +
-      '<div class="auth-head">' +
-        '<span class="ring"></span>' +
-        '<h1>Your season, your circle</h1>' +
-        '<div class="eyebrow" style="margin-top:6px;">A working CurlPlan product preview</div>' +
+  var steps = [null, obWelcome, obGame, obHome, obStart, obLook, obDone];
+  return '<div class="ob">' + (steps[ob.step] || obWelcome)() + '</div>';
+}
+
+/* 01 · welcome — the sheet in perspective, a stone gliding toward the house */
+function obWelcome(){
+  return '<div aria-hidden="true" style="position:absolute; inset:0; background:#0a0f12;"></div>' +
+    '<div aria-hidden="true" style="position:absolute; left:0; right:0; top:0; height:520px; overflow:hidden;">' +
+      '<div style="position:absolute; inset:0; background:radial-gradient(70% 40% at 50% 0%, rgba(160,205,230,.38) 0%, rgba(10,15,18,0) 72%), radial-gradient(50% 28% at 50% 78%, var(--accent-glow) 0%, rgba(10,15,18,0) 72%);"></div>' +
+      '<div style="position:absolute; left:0; right:0; top:64px; height:456px; clip-path:polygon(36% 0, 64% 0, 112% 100%, -12% 100%); background:linear-gradient(180deg, #6f93a6 0%, #bcd6e2 38%, #e9f3f7 100%);">' +
+        '<div style="position:absolute; inset:0; background-image:radial-gradient(rgba(60,90,105,.38) 1px, transparent 1.4px); background-size:8px 7px; opacity:var(--pebble-o);"></div>' +
+        '<div class="house-disc" style="position:absolute; left:50%; top:22px; width:150px; height:48px; transform:translateX(-50%);"></div>' +
+        '<div style="position:absolute; left:50%; top:0; bottom:0; width:2px; transform:translateX(-50%); background:rgba(27,34,39,.28);"></div>' +
+        '<div style="position:absolute; left:0; right:0; top:45px; height:2px; background:rgba(27,34,39,.3);"></div>' +
+        '<div style="position:absolute; left:0; right:0; top:150px; height:4px; background:var(--house-red); opacity:.8;"></div>' +
+        '<div style="position:absolute; inset:0; background:linear-gradient(90deg, rgba(10,15,18,.55), rgba(10,15,18,0) 30%, rgba(10,15,18,0) 70%, rgba(10,15,18,.55));"></div>' +
       '</div>' +
-      '<div class="auth-card">' +
-        '<p class="auth-notice" id="demo-notice"><strong>Demo only.</strong> Accounts and cloud sync are not live yet, so CurlPlan will never ask for your email or password in this preview.</p>' +
-        '<div class="sheet-actions" style="margin-top:4px;">' +
-          '<button class="b solid" style="flex:1;" data-action="auth-demo" aria-describedby="demo-notice">Explore the demo</button>' +
-        '</div>' +
-        '<p class="auth-footnote">Demo changes stay in this browser and can be cleared with site data. Real account recovery, deletion, and cross-device restore will ship only with the verified backend.</p>' +
-      '</div>' +
-      classicBridge() +
-      '<div class="auth-alt">No credentials are collected or transmitted.</div>' +
+      '<svg viewBox="0 0 384 520" preserveAspectRatio="xMidYMin slice" style="position:absolute; inset:0; width:100%; height:520px;">' +
+        '<path class="ob-path" d="M 200 300 C 236 240, 226 170, 192 112" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 9"/></svg>' +
+      '<div style="position:absolute; left:0; right:0; bottom:0; height:190px; background:linear-gradient(180deg, rgba(10,15,18,0), #0a0f12 78%);"></div>' +
+    '</div>' +
+    statusbar(true) +
+    '<div class="ob-glide" aria-hidden="true" style="position:absolute; left:50%; top:262px; z-index:4;">' + rockHTML(158, true) + '</div>' +
+    '<div style="flex:1;"></div>' +
+    '<div style="flex:none; padding:0 30px 4px; position:relative; z-index:5;">' +
+      '<div style="font:500 11px \'DM Mono\'; letter-spacing:.22em; color:rgba(255,255,255,.7);">CURLPLAN · SEASON ' + esc(seasonLabel()) + '</div>' +
+      '<h1 id="ob-h" tabindex="-1" style="margin:10px 0 0; font:400 50px/0.94 \'Instrument Serif\',serif; color:#fff; letter-spacing:-.02em; outline:none;">Your season,<br><span style="font-style:italic; color:var(--accent-arena);">your circle.</span></h1>' +
+      '<p style="margin:14px 0 0; font:400 15px/1.5 \'Hanken Grotesk\'; color:rgba(255,255,255,.78);">Map every club you play. Log every end. Keep every curler you meet. Setup takes about a minute.</p>' +
+    '</div>' +
+    '<div class="ob-foot" style="padding-top:22px;">' +
+      obCta("Start my season", "ob-start") +
+      '<button type="button" class="ob-link" style="color:rgba(255,255,255,.86);" data-action="ob-restore">Restore from a season file</button>' +
+      '<div style="text-align:center; font:500 10px \'DM Mono\'; letter-spacing:.18em; color:rgba(255,255,255,.66);">SAVED ON THIS DEVICE · NO ACCOUNT NEEDED</div>' +
+      '<a class="ob-classic" href="./classic/">Classic calendar &amp; game planner ›</a>' +
     '</div>';
+}
+
+/* 02 · name and position */
+var OB_POSITIONS = [
+  { key:"Skip",   desc:"Stones 7 + 8 · calls it",      pips:0 },
+  { key:"Vice",   desc:"Stones 5 + 6 · holds broom",   pips:3 },
+  { key:"Second", desc:"Stones 3 + 4 · heavy sweep",   pips:2 },
+  { key:"Lead",   desc:"Stones 1 + 2 · sets guards",   pips:1 }
+];
+function obGame(){
+  var pos = OB_POSITIONS.map(function(p){
+    var on = ob.role === p.key;
+    var pips = "";
+    for(var i = 0; i < p.pips; i++) pips += '<span' + (i === p.pips - 1 ? ' class="a"' : '') + '></span>';
+    return '<button type="button" class="ob-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-action="ob-role" data-val="' + p.key + '">' +
+      (on ? rockHTML(74, true) : '<span class="pips" aria-hidden="true">' + pips + '</span>') +
+      '<span class="nm">' + p.key + '</span><span class="ds">' + esc(p.desc.toUpperCase()) + '</span></button>';
+  }).join("");
+  var exp = EXPERIENCE.map(function(x){
+    var on = ob.exp === x;
+    return '<button type="button" role="radio" aria-checked="' + on + '"' + (on ? ' class="on"' : '') + ' data-action="ob-exp" data-val="' + esc(x) + '">' + esc(x) + '</button>';
+  }).join("");
+  return obFrame(2,
+    '<h2 class="ob-h" id="ob-h" tabindex="-1">How do you <em>throw?</em></h2>' +
+    '<p class="ob-sub">Your name goes on the passport. Position sets your default role on every game you log.</p>' +
+    '<label for="ob-name" class="ob-lab" style="margin-top:22px;">Name on your passport</label>' +
+    '<input id="ob-name" class="ob-input" style="margin-top:8px;" type="text" autocomplete="name" maxlength="60" placeholder="Your name" value="' + esc(ob.name) + '">' +
+    '<div class="ob-lab" id="ob-pos-lab" style="margin:22px 0 10px;">Position</div>' +
+    '<div class="ob-pos" role="radiogroup" aria-labelledby="ob-pos-lab">' + pos + '</div>' +
+    '<div class="ob-lab" id="ob-exp-lab" style="margin:22px 0 10px;">Time on the ice</div>' +
+    '<div class="ob-seg" role="radiogroup" aria-labelledby="ob-exp-lab">' + exp + '</div>',
+    obCta("Continue", "ob-next", !ob.name.trim(), "ob-cta"));
+}
+
+/* 03 · home ice from the club directory */
+function obClubCard(c){
+  var facts = [c.sheets ? c.sheets + " sheets" : "", c.iceType ? c.iceType + " ice" : "", c.yearFounded ? "Est. " + c.yearFounded : ""]
+    .filter(Boolean).map(function(f){ return '<span class="chip-mono">' + esc(f) + '</span>'; }).join("");
+  return '<button type="button" class="ob-opt on" role="radio" aria-checked="true" data-action="ob-club" data-id="' + esc(c.id) + '" style="margin-top:16px; padding:0; overflow:hidden;">' +
+    '<div class="ob-club-hero">' +
+      '<div class="tex"></div>' +
+      '<div class="house-disc" style="position:absolute; right:-34px; top:-38px; width:168px; height:168px; opacity:.9;"></div>' +
+      '<div style="position:absolute; right:30px; top:24px;">' + rockHTML(62, true) + '</div>' +
+      '<div style="position:absolute; left:16px; top:14px; font:500 10px \'DM Mono\'; letter-spacing:.16em; color:rgba(255,255,255,.88);">' +
+        esc([c.region, c.association].filter(Boolean).join(" · ").toUpperCase()) + '</div>' +
+      '<div style="position:absolute; left:16px; bottom:12px; display:flex; align-items:center; gap:7px; font:700 12px \'Hanken Grotesk\'; color:#fff;"><span class="ob-radio on" style="width:20px; height:20px;"></span>Home ice</div>' +
+    '</div>' +
+    '<div style="padding:14px 16px 15px;">' +
+      '<div style="font:400 25px/1.05 \'Instrument Serif\'; color:var(--ink);">' + esc(c.name) + '</div>' +
+      '<div style="font:500 13px \'Hanken Grotesk\'; color:var(--muted); margin-top:4px;">' + esc((c.venue && c.venue !== "Dedicated facility" ? c.venue + " · " : "") + c.city + ", " + stateAbbr(c.state)) + '</div>' +
+      (facts ? '<div style="display:flex; gap:6px; margin-top:12px; flex-wrap:wrap;">' + facts + '</div>' : '') +
+    '</div></button>';
+}
+function obClubRow(c){
+  var meta = [c.city, c.sheets ? c.sheets + " sheets" : "", c.iceType, c.yearFounded || ""].filter(Boolean).join(" · ");
+  return '<button type="button" class="ob-opt ob-row" role="radio" aria-checked="false" data-action="ob-club" data-id="' + esc(c.id) + '">' +
+    '<span class="code" aria-hidden="true">' + esc(clubCode(c.name)) + '</span>' +
+    '<span style="flex:1; min-width:0;"><span class="t">' + esc(c.name) + '</span><span class="s">' + esc(meta) + ' · ' + esc(stateAbbr(c.state)) + '</span></span>' +
+    '<span class="ob-radio" aria-hidden="true"></span></button>';
+}
+function obResults(){
+  var sel = obHomeClub();
+  var rest = searchClubs(ob.q).filter(function(c){ return c !== sel; }).slice(0, sel ? 5 : 6);
+  var html = (sel ? obClubCard(sel) : "") + rest.map(obClubRow).join("");
+  if(!sel && !rest.length){
+    html += '<p class="ob-sub" style="margin-top:16px;">' + (ob.q.trim()
+      ? 'No clubs match “' + esc(ob.q.trim()) + '”. Try a city or a state.'
+      : 'Type a club name, a city, or a state — ' + CLUB_DIRECTORY.length + ' clubs are in the directory.') + '</p>';
+  }
+  return html;
+}
+function obCount(){
+  return ob.q.trim() ? searchClubs(ob.q).length + " OF " + CLUB_DIRECTORY.length : CLUB_DIRECTORY.length + " CLUBS";
+}
+function obHome(){
+  return obFrame(3,
+    '<h2 class="ob-h" id="ob-h" tabindex="-1">Pick your <em>home ice.</em></h2>' +
+    '<p class="ob-sub">It anchors your passport map. Search the club directory by name, city, or state.</p>' +
+    '<div class="ob-search"><span aria-hidden="true" style="font-size:18px; color:var(--muted);">⌕</span>' +
+      '<label for="ob-q" class="sr-only">Search clubs</label>' +
+      '<input id="ob-q" type="search" autocomplete="off" placeholder="Club, city, or state" value="' + esc(ob.q) + '">' +
+      '<span class="n" id="ob-q-n" aria-live="polite">' + obCount() + '</span></div>' +
+    '<div id="ob-results" role="radiogroup" aria-label="Clubs">' + obResults() + '</div>',
+    obCta("Make it home", "ob-next", !ob.clubId, "ob-cta") +
+    '<button type="button" class="ob-link" data-action="ob-skip-home">No home club yet</button>');
+}
+
+/* 04 · how the season starts */
+function localHasRecords(){
+  var raw = readJSON(STORE_KEY_BASE + ":local");
+  return !!(raw && typeof raw === "object" && ((raw.posts || []).length || Object.keys(raw.visits || {}).length));
+}
+function obStart(){
+  var short = obClubShort();
+  function opt(key, title, desc, extra){
+    var on = ob.start === key;
+    return '<button type="button" class="ob-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-action="ob-start-opt" data-val="' + key + '" style="padding:18px; display:flex; gap:14px; align-items:flex-start;">' +
+      '<span class="ob-radio' + (on ? ' on' : '') + '" style="margin-top:4px;" aria-hidden="true"></span>' +
+      '<span style="flex:1;">' + title +
+        '<span style="display:block; font:400 14px/1.45 \'Hanken Grotesk\'; color:var(--muted); margin-top:6px;">' + desc + '</span>' + (extra || "") +
+      '</span></button>';
+  }
+  var dots = (short ? '<span class="house-disc" style="width:14px; height:14px;"></span>' : '') +
+    '<span style="width:14px; height:14px; border-radius:99px; border:1.5px dashed var(--line);"></span>'.repeat(short ? 3 : 4);
+  var clean = opt("clean",
+    '<span style="display:block; font:400 26px/1 \'Instrument Serif\'; color:var(--ink);">Start clean</span>',
+    'An empty season. Your passport opens ' + (short ? 'at ' + esc(short) + ' ' : '') + 'and fills in with every game you log.' +
+      (localHasRecords() ? ' Records you saved here before will reopen.' : ''),
+    '<span style="display:flex; gap:5px; margin-top:12px; align-items:center;">' + dots +
+      '<span style="font:500 10px \'DM Mono\'; letter-spacing:.1em; color:var(--muted); margin-left:6px;">' + (short ? '1 STOP' : '0 STOPS') + ' · 0 GAMES</span></span>');
+  var demo = opt("demo",
+    '<span style="display:flex; align-items:center; gap:8px;"><span style="font:400 26px/1 \'Instrument Serif\'; color:var(--ink);">Try the demo</span>' +
+      '<span style="font:500 9px \'DM Mono\'; letter-spacing:.16em; color:#fff; background:var(--house-blue); border-radius:6px; padding:4px 6px;">DEMO</span></span>',
+    '<strong>Demo only.</strong> A sample season of clubs, games, and a roster to follow. Marked as demo everywhere.');
+  var restore = opt("restore",
+    '<span style="display:block; font:400 26px/1 \'Instrument Serif\'; color:var(--ink);">Restore a season</span>',
+    'Bring back a CurlPlan browser export (.json). It gets checked first, and a file that fails the check is turned away.');
+  var picker = ob.start === "restore"
+    ? '<div class="field ob-file"><label for="ob-file">Season file (.json)</label><input id="ob-file" type="file" accept="application/json,.json"></div>'
+    : '';
+  var cta = ob.start === "demo"
+    ? '<button type="button" class="ob-cta" data-action="auth-demo">Open the demo</button>'
+    : ob.start === "restore" ? obCta("Choose a season file", "ob-pick-file") : obCta("Continue", "ob-next");
+  return obFrame(4,
+    '<h2 class="ob-h" id="ob-h" tabindex="-1">How should the season <em>start?</em></h2>' +
+    '<p class="ob-sub">Pick one. Signing out from Settings brings you back here.</p>' +
+    '<div role="radiogroup" aria-label="Season start" style="display:flex; flex-direction:column; gap:12px; margin-top:22px;">' + clean + demo + restore + '</div>' + picker,
+    '<div class="ob-note">Kept on this device for now</div>' +
+    '<p class="ob-note" style="letter-spacing:.04em; text-transform:none; font-size:11px;">No credentials are collected or transmitted.</p>' + cta);
+}
+
+/* 05 · appearance, with a live passport preview */
+function obLook(){
+  var short = obClubShort() || "Your first club";
+  var themes = [["ice", "Ice", "linear-gradient(160deg,#ffffff,#e6eef2)"], ["arena", "Arena", "linear-gradient(160deg,#222a31,#13181b)"]].map(function(t){
+    var on = prefs.theme === t[0];
+    return '<button type="button" class="ob-theme' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-action="ob-theme" data-val="' + t[0] + '">' +
+      '<span style="display:block; height:52px; border-radius:10px; background:' + t[2] + '; position:relative; overflow:hidden;"><span class="house-disc" style="position:absolute; right:-12px; bottom:-14px; width:54px; height:54px;"></span></span>' +
+      '<span style="display:block; font:700 14px \'Hanken Grotesk\'; color:var(--ink); margin-top:8px;">' + t[1] + '</span></button>';
+  }).join("");
+  var dots = ACCENTS.map(function(a){
+    var on = prefs.accent === a.key;
+    return '<button type="button" class="ob-dot' + (on ? ' on' : '') + '" aria-label="' + esc(a.key) + '" aria-pressed="' + on + '" data-action="ob-accent" data-val="' + esc(a.key) + '"><span style="background:' + a.val + ';"></span></button>';
+  }).join("");
+  return obFrame(5,
+    '<h2 class="ob-h" id="ob-h" tabindex="-1">Choose your <em>ice.</em></h2>' +
+    '<p class="ob-sub">Bright club or dark arena, your stone color, and the pebble underfoot.</p>' +
+    '<div aria-hidden="true" style="margin-top:18px; flex:none; position:relative; height:132px; border-radius:20px; overflow:hidden; background:var(--card); border:1.5px solid var(--line); box-shadow:0 22px 40px -26px rgba(0,0,0,.5);">' +
+      '<div class="pebble-tex"></div>' +
+      '<div class="house-disc" style="position:absolute; left:-30px; top:-30px; width:190px; height:190px;"></div>' +
+      '<div style="position:absolute; left:46px; top:40px;">' + rockHTML(66, true) + '</div>' +
+      '<div style="position:absolute; left:182px; top:22px; right:16px;">' +
+        '<div class="ob-lab" style="font-size:10px;">Passport preview</div>' +
+        '<div style="font:400 24px/1.05 \'Instrument Serif\'; color:var(--ink); margin-top:6px;">Stop 01</div>' +
+        '<div style="font:600 13px \'Hanken Grotesk\'; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + esc(short) + '</div>' +
+        '<div style="display:inline-block; margin-top:10px; font:700 11px \'Hanken Grotesk\'; color:#fff; background:var(--accent); border-radius:99px; padding:5px 11px;">Home ice</div>' +
+      '</div></div>' +
+    '<div class="ob-lab" style="margin:20px 0 10px;">Theme</div>' +
+    '<div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px;">' + themes + '</div>' +
+    '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:16px;">' +
+      '<div class="ob-lab">Stone color</div><div style="display:flex; gap:6px;">' + dots + '</div></div>' +
+    '<div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:14px; border-top:1.5px solid var(--line);">' +
+      '<div><div style="font:700 14px \'Hanken Grotesk\'; color:var(--ink);">Pebble texture</div><div style="font:500 12px \'Hanken Grotesk\'; color:var(--muted); margin-top:2px;">That fine frosted grain on the ice</div></div>' +
+      '<button type="button" class="ob-switch" role="switch" aria-checked="' + !!prefs.pebble + '" aria-label="Pebble texture" data-action="ob-pebble"><span></span></button>' +
+    '</div>',
+    '<div style="text-align:center; margin-bottom:12px; font:500 12px \'Hanken Grotesk\'; color:var(--muted);">Change it later by tapping your avatar.</div>' +
+    obCta("Looks good", "ob-next"));
+}
+
+/* 06 · on the button — the first passport stamp */
+function obDone(){
+  var c = obHomeClub();
+  var place = c ? (c.city + " · " + stateAbbr(c.state)).toUpperCase() : "YOUR SEASON";
+  var twinkles = [["left:52px; top:96px;", 6, 0], ["right:64px; top:130px;", 4, .8], ["left:84px; bottom:74px;", 5, 1.4], ["right:92px; bottom:96px;", 6, .4]].map(function(t){
+    return '<span aria-hidden="true" class="ob-tw" style="position:absolute; ' + t[0] + ' width:' + t[1] + 'px; height:' + t[1] + 'px; border-radius:99px; background:#fff; animation-delay:' + t[2] + 's;"></span>';
+  }).join("");
+  return '<div style="position:relative; flex:none; height:404px; max-height:52%; overflow:hidden; background:radial-gradient(80% 70% at 50% 40%, color-mix(in srgb, var(--accent) 70%, #1a0c08) 0%, #0d1215 78%);">' +
+      '<div style="position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.22) .9px, transparent 1px); background-size:10px 10px; opacity:var(--pebble-o);"></div>' +
+      twinkles + statusbar(true) +
+      '<span aria-hidden="true" class="ob-ripple" style="position:absolute; left:50%; top:55%; width:250px; height:250px; border-radius:50%; border:2px solid rgba(255,255,255,.5);"></span>' +
+      '<span aria-hidden="true" class="ob-ripple" style="position:absolute; left:50%; top:55%; width:250px; height:250px; border-radius:50%; border:2px solid rgba(255,255,255,.5); animation-delay:1.4s;"></span>' +
+      '<div class="ob-stamp" aria-hidden="true" style="position:absolute; left:50%; top:55%; margin:-118px 0 0 -118px; width:236px; height:236px; border-radius:50%; border:3px solid rgba(255,255,255,.92); padding:9px; box-shadow:0 30px 60px -20px rgba(0,0,0,.7);">' +
+        '<div style="position:relative; width:100%; height:100%; border-radius:50%; border:1.5px dashed rgba(255,255,255,.7); display:flex; align-items:center; justify-content:center;">' +
+          '<div class="house-disc" style="width:150px; height:150px; box-shadow:0 0 0 6px rgba(255,255,255,.12);"></div>' +
+          '<div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-62%);">' + rockHTML(92, true) + '</div>' +
+          '<div style="position:absolute; top:14px; left:0; right:0; text-align:center; font:500 10px \'DM Mono\'; letter-spacing:.24em; color:#fff;">STOP 01</div>' +
+          '<div style="position:absolute; bottom:14px; left:0; right:0; text-align:center; font:500 9px \'DM Mono\'; letter-spacing:.2em; color:#fff;">' + esc(place) + '</div>' +
+        '</div></div>' +
+    '</div>' +
+    '<div class="ob-body" style="padding:24px 26px 0;">' +
+      '<h2 class="ob-h" id="ob-h" tabindex="-1" style="font-size:44px;">Right on the <em>button.</em></h2>' +
+      '<p class="ob-sub">' + (c ? 'Home ice set, season ready.' : 'Season ready.') + ' Every club you log from here gets a stamp of its own.</p>' +
+      '<div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin-top:20px; background:var(--card); border:1.5px solid var(--line); border-radius:18px; padding:14px 6px;">' +
+        '<div style="text-align:center;"><div style="font:400 30px/1 \'Instrument Serif\'; color:var(--ink);">' + (c ? 1 : 0) + '</div><div class="ob-lab" style="font-size:10px; letter-spacing:.12em; margin-top:5px;">' + (c ? 'CLUB' : 'CLUBS') + '</div></div>' +
+        '<div style="text-align:center; border-left:1.5px solid var(--line); border-right:1.5px solid var(--line);"><div style="font:400 30px/1 \'Instrument Serif\'; color:var(--ink);">' + esc(ob.role) + '</div><div class="ob-lab" style="font-size:10px; letter-spacing:.12em; margin-top:5px;">POSITION</div></div>' +
+        '<div style="text-align:center;"><div style="font:400 30px/1 \'Instrument Serif\'; font-style:italic; color:var(--accent-deep);">0</div><div class="ob-lab" style="font-size:10px; letter-spacing:.12em; margin-top:5px;">GAMES YET</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="ob-foot">' +
+      '<div class="ob-sheet" aria-hidden="true" style="height:16px; margin:0 6px 16px;"><div class="fill" style="width:100%;"></div><div class="hog"></div><div class="house-disc tee" style="width:14px; height:14px; top:1px; right:1px;"></div></div>' +
+      obCta("Open my passport →", "ob-finish") +
+    '</div>';
+}
+
+/* step transitions + validation */
+function obGo(step){
+  ob.step = Math.max(1, Math.min(6, step));
+  render();
+  var h = el("ob-h"); if(h) try{ h.focus({preventScroll:true}); }catch(e){}
+}
+function obNext(){
+  if(ob.step === 2 && !ob.name.trim()){ toast("Add the name for your passport"); var n = el("ob-name"); if(n) n.focus(); return; }
+  if(ob.step === 3 && !ob.clubId){ toast("Pick a club, or choose No home club yet"); var q = el("ob-q"); if(q) q.focus(); return; }
+  obGo(ob.step + 1);
+}
+/* re-render the step in place and put focus back on the control that changed it */
+function obRefresh(selector){
+  var sc = document.querySelector(".ob-body"), top = sc ? sc.scrollTop : 0;
+  render();
+  var sc2 = document.querySelector(".ob-body"); if(sc2) sc2.scrollTop = top;
+  var f = selector && document.querySelector(selector); if(f) try{ f.focus({preventScroll:true}); }catch(e){}
+}
+function finishOnboarding(){
+  var profile = cleanProfile({ name:ob.name, role:ob.role, exp:ob.exp, clubId:ob.clubId });
+  if(!profile){ obGo(2); toast("Add the name for your passport"); return; }
+  auth.session = "local"; auth.profile = profile; saveAuth();
+  refreshStore(); refreshMe();
+  state.tab = "passport"; state.stack = [];
+  render(); syncHash("replace");
+  toast("Season ready on this device");
+}
+/* restore from the season-start step: the backup decides which session it
+   belongs to (demo or this device's local season), then the usual preview */
+async function onboardingRestore(file){
+  var before = JSON.parse(JSON.stringify(auth));
+  try{
+    if(file.size > 5000000) throw Error("Backup exceeds the 5 MB limit.");
+    var raw;
+    try{ raw = JSON.parse(await file.text()); }catch(e){ throw Error("That file is not a CurlPlan browser backup. Nothing was restored."); }
+    var kind = raw && raw.account;
+    if(kind !== "demo" && kind !== "local") throw Error("Unsupported or invalid CurlPlan browser backup. Nothing was restored.");
+    if(kind === "local"){
+      var profile = cleanProfile({ name:ob.name, role:ob.role, exp:ob.exp, clubId:ob.clubId });
+      if(!profile) throw Error("Add the name for your passport first.");
+      auth.profile = profile;
+    }
+    auth.session = kind; saveAuth(); refreshStore(); refreshMe();
+    validateBackup(raw);
+    state.tab = "passport"; state.stack = [];
+    render(); syncHash("replace");
+    previewBackup(raw);
+  }catch(e){
+    auth = before; saveAuth(); refreshStore(); refreshMe();
+    var f = el("ob-file"); if(f) f.value = "";
+    toast(e.message);
+  }
 }
 
 function classicBridge(){
@@ -1504,13 +2336,17 @@ function classicBridge(){
 function viewPassport(){
   var s = derivedStats();
   var real = isRealAccount();
-  var pins = stops.map(function(st){
-    var sz = st.big ? 21 : 13;
+  // Mini season map: the same projected pins as the full-screen map, travel order joined.
+  var mstops = mapStops(), mhome = homeStop();
+  var mpts = projectStops(mstops, 344, 212, { t:44, r:30, b:38, l:30 });
+  var pins = mstops.map(function(st){
+    var p = mpts[st.id], sz = (real ? (mhome && st.id === mhome.id) : st.big) ? 21 : 13;
     // The highlighted stop is explicit sample data, not a live or verified location.
-    return '<button class="map-pin' + ((st.here && !real) ? ' here' : '') + '" data-action="stop" data-id="' + st.id + '" ' +
-      'style="left:' + st.x + '%; top:' + st.y + '%; width:' + sz + 'px; height:' + sz + 'px;" aria-label="' + esc(st.name) + '"></button>';
+    return '<button class="map-pin' + ((st.here && !real) || (real && mhome && st.id === mhome.id) ? ' here' : '') + '" data-action="stop" data-id="' + esc(st.id) + '" ' +
+      'style="left:' + (p.x / 3.44).toFixed(2) + '%; top:' + (p.y / 2.12).toFixed(2) + '%; width:' + sz + 'px; height:' + sz + 'px;" aria-label="' + esc(st.name) + '"></button>';
   }).join("");
-
+  var mroute = mstops.length > 1 ? '<polyline points="' + mstops.map(function(st){ return (mpts[st.id].x / 3.44).toFixed(2) + "," + (mpts[st.id].y / 2.12 * 0.56).toFixed(2); }).join(" ") +
+    '" fill="none" stroke="var(--accent)" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.75"/>' : '';
   var mine = visitedStops();
   var recents = mine.length ? mine.map(function(v){
     var st = stop(v.id);
@@ -1527,7 +2363,14 @@ function viewPassport(){
       '<div class="sub">' + esc(st.prov) + ' · Sample games</div></div><span class="score">' + esc(st.record) + '</span></div>';
   }).join("");
   // The highlighted sample location is labeled; the tally counts saved visits.
-  var hereChip = real ? '' : '<div class="map-chip"><span class="dot"></span><span>Kamloops · sample stop</span></div>';
+  var hereChip = real
+    ? (mhome ? '<div class="map-chip"><span class="dot"></span><span>Home ice · ' + esc(clubShort(mhome.club)) + '</span></div>' : '')
+    : '<div class="map-chip"><span class="dot"></span><span>Kamloops · sample stop</span></div>';
+  var homeTile = (real && mhome) ? '<div class="sec-head"><span class="lab">Home ice</span></div>' +
+    '<div class="card tile row" role="button" tabindex="0" data-action="stop" data-id="' + esc(mhome.id) + '">' +
+      '<span class="code">' + esc(mhome.code) + '</span><div style="flex:1; min-width:0;"><div class="title">' + esc(mhome.name) + '</div>' +
+      '<div class="sub">' + esc((mhome.city ? mhome.city + ", " : "") + mhome.prov) + (mhome.dir && mhome.dir.sheets ? ' · ' + mhome.dir.sheets + ' sheets' : '') + '</div></div>' +
+      '<span class="score">' + (store.visits[mhome.id] || []).length + ' visits</span></div>' : '';
   var nVisited = visitedStops().length;
   var mapMeta = nVisited + (nVisited === 1 ? ' VISIT LOCATION LOGGED' : ' VISIT LOCATIONS LOGGED');
 
@@ -1555,13 +2398,16 @@ function viewPassport(){
             '<line x1="0" y1="14" x2="100" y2="14"/><line x1="0" y1="28" x2="100" y2="28"/><line x1="0" y1="42" x2="100" y2="42"/>' +
             '<line x1="25" y1="0" x2="25" y2="56"/><line x1="50" y1="0" x2="50" y2="56"/><line x1="75" y1="0" x2="75" y2="56"/>' +
           '</g>' +
-          '<path d="M14 36 L30 22 L50 38 L70 18 L86 30" fill="none" stroke="var(--accent)" stroke-width="0.7" stroke-dasharray="2 2" opacity="0.75"/>' +
+          mroute +
         '</svg>' +
         '<div class="pebble-tex"></div>' +
+        '<button type="button" class="map-open" data-action="open-map" tabindex="-1" aria-hidden="true"></button>' +
         pins +
         hereChip +
+        '<button type="button" class="map-expand" data-action="open-map" aria-label="Open your season map full screen">⛶</button>' +
         '<div class="map-meta">' + esc(mapMeta) + '</div>' +
       '</div>' +
+      homeTile +
       classicBridge() +
       '<div class="sec-head"><span class="lab">Your visits</span></div>' +
       recents +
@@ -1743,74 +2589,467 @@ function viewRoster(){
     tabbar("roster");
 }
 
-function viewStop(id){
-  var st = stop(id);
-  if(!st) return viewPassport();
-  var ice = st.ice;
-  var iceReadList = submissionCard("Your ice reads", store.iceReads[st.id] || [], function(r){
-    return '<div style="padding:8px 0;"><div>' + esc(r.date || 'Date not recorded') + ' · ' + esc(r.sheet ? 'Sheet ' + r.sheet : 'Sheet not recorded') + '</div><div class="subrow"><span class="nm">' + esc(r.speed) + ' · ' + esc(r.curl) + ' ft</span>' +
-      (r.note ? '<span class="meta">' + esc(r.note) + '</span>' : '') + '</div></div>'; });
-  var visitList = submissionCard("Your visits", store.visits[st.id] || [], function(v){
-    return '<div class="subrow"><span class="nm">' + esc(v.date) + '</span>' +
-      (v.note ? '<span class="meta">' + esc(v.note) + '</span>' : '') + '</div>'; });
-  var reviewList = submissionCard("Your local reviews", store.reviews[st.id] || [], function(r){
-    return '<div class="subrow">' + starsRow(r.stars) +
-      '<span class="meta" style="margin-left:auto; max-width:60%; text-align:right;">' + esc(r.note || "") + '</span>' +
-      '<button class="b outline" style="min-width:44px; min-height:44px;" aria-label="Review actions" data-action="review-actions" data-id="' + esc(r.id) + '" data-stop="' + esc(st.id) + '">⋯</button></div>'; });
-  var games = st.games.length ? st.games.map(function(g, i){
-    return '<div class="gline"' + (i < st.games.length - 1 ? '' : ' style="border-bottom:0;"') + '>' +
-      '<span class="statusdot" style="background:' + (g.res==="W"?'var(--accent)':'var(--muted)') + '; ' + (g.res==="W"?'':'opacity:.5;') + '"></span>' +
-      '<span class="nm">' + esc(g.opp) + '</span>' +
-      '<span class="score">' + esc(g.score) + '</span>' +
-      '<span class="res" style="color:' + resColor(g.res) + ';">' + esc(g.res) + '</span></div>';
-  }).join("") : '<div class="gline" style="border-bottom:0;"><span class="nm" style="color:var(--muted); font-weight:500;">No games logged here yet</span></div>';
+/* ============================================================
+   Season map — every club on your season as a house-ring pin,
+   joined by your travel route. Real coordinates, projected into
+   the passport's own abstract map (no tile server, works offline).
+   ============================================================ */
+var SEASON_MONTHS = ["AUG","SEP","OCT","NOV","DEC","JAN","FEB","MAR","APR","MAY","JUN","JUL"];
+function monthRank(st){
+  var m = String(st.dates || "").slice(0, 3).toUpperCase(), i = SEASON_MONTHS.indexOf(m);
+  return i < 0 ? 99 : i;
+}
+function firstVisitAt(id){
+  return (store.visits[id] || []).reduce(function(m, v){ return Math.min(m, v.at || Infinity); }, Infinity);
+}
+/* the club the passport is anchored to: your directory home ice, or the demo's */
+function homeStop(){
+  var u = currentUser();
+  if(u && u.local){ var c = dirClub(auth.profile.clubId); return c ? dirStop(c) : null; }
+  return stops.filter(function(s){ return clubShort(s.club) === clubShort(defaultMe.club); })[0] || null;
+}
+/* map stops in travel order: home first, then the season as it happened */
+function mapStops(){
+  var list = [];
+  function add(s){ if(s && typeof s.lat === "number" && list.indexOf(s) < 0) list.push(s); }
+  if(isRealAccount()){
+    add(homeStop());
+    visitedStops().slice().sort(function(a, b){ return firstVisitAt(a.id) - firstVisitAt(b.id); })
+      .forEach(function(v){ add(stop(v.id)); });
+    return list;
+  }
+  stops.slice().sort(function(a, b){ return monthRank(a) - monthRank(b); }).forEach(add);
+  return list;
+}
+/* equirectangular projection (cos-latitude corrected) fit into a w×h box */
+function projectStops(list, w, h, pad){
+  var pts = {};
+  if(!list.length) return pts;
+  var lat0 = list.reduce(function(a, s){ return a + s.lat; }, 0) / list.length;
+  var kx = Math.cos(lat0 * Math.PI / 180);
+  var xs = list.map(function(s){ return s.lng * kx; }), ys = list.map(function(s){ return -s.lat; });
+  var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+  var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+  var spanX = Math.max(maxX - minX, 1.4), spanY = Math.max(maxY - minY, 0.9);
+  var aw = Math.max(w - pad.l - pad.r, 40), ah = Math.max(h - pad.t - pad.b, 40);
+  var sc = Math.min(aw / spanX, ah / spanY);
+  var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  list.forEach(function(s, i){
+    pts[s.id] = { x:pad.l + aw / 2 + (xs[i] - cx) * sc, y:pad.t + ah / 2 + (ys[i] - cy) * sc };
+  });
+  return pts;
+}
+function kmBetween(a, b){
+  var R = 6371, r = Math.PI / 180;
+  var dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function seasonMapStats(list){
+  var regions = {}, met = {}, km = 0;
+  list.forEach(function(s, i){
+    if(s.prov) regions[s.prov] = true;
+    (s.met || []).forEach(function(id){ met[id] = true; });
+    if(i) km += kmBetween(list[i - 1], s);
+  });
+  var anyUS = list.some(function(s){ return !!s.dir; });
+  return { clubs:list.length, regions:Object.keys(regions).length, regionLab:anyUS ? "STATES" : "PROV",
+    km:km >= 1000 ? (km / 1000).toFixed(1) + "k" : String(Math.round(km)), met:Object.keys(met).length };
+}
+function stopRecordWins(st){
+  var m = String(st.record || "").match(/^(\d+)\s*[–-]\s*(\d+)$/);
+  return !!(m && +m[1] > +m[2]);
+}
+function latestIceRead(id){ return (store.iceReads[id] || [])[0] || null; }
 
-  var people = st.met.length ? st.met.map(function(mid){
-    var c = curler(mid);
-    var btn = isFollowing(c)
-      ? '<button class="pill-btn ghost" aria-label="' + esc((isFollowing(c) ? "Unfollow " : "Follow ") + c.name) + '" aria-pressed="' + isFollowing(c) + '" data-action="follow" data-id="' + c.id + '" data-stop="' + st.id + '">Following</button>'
-      : '<button class="pill-btn" aria-label="' + esc((isFollowing(c) ? "Unfollow " : "Follow ") + c.name) + '" aria-pressed="' + isFollowing(c) + '" data-action="follow" data-id="' + c.id + '" data-stop="' + st.id + '">Follow</button>';
+/* view state for the open map (kept across re-renders, not persisted) */
+var mapUI = { k:1, tx:0, ty:0, sel:null, filter:"all", route:"order", q:"", pts:{}, w:384, h:812 };
+var ROUTE_LABELS = { order:"Travel order", home:"From home", off:"Off" };
+function resetMapView(){ mapUI.k = 1; mapUI.tx = 0; mapUI.ty = 0; mapUI.sel = null; mapUI.q = ""; }
+function mapStopVisible(st){
+  var f = mapUI.filter, home = homeStop();
+  var ok = f === "all" || (f === "wins" && stopRecordWins(st)) || (f === "people" && (st.met || []).length > 0) || (f === "home" && home && st.id === home.id);
+  if(ok && mapUI.q.trim()){
+    var hay = (st.name + " " + st.club + " " + (st.city || "") + " " + st.prov).toLowerCase();
+    ok = mapUI.q.trim().toLowerCase().split(/\s+/).every(function(t){ return hay.indexOf(t) > -1; });
+  }
+  return ok;
+}
+function mapRouteSVG(list){
+  if(mapUI.route === "off" || list.length < 2) return "";
+  var P = mapUI.pts, home = homeStop() || list[0], lines = [];
+  if(mapUI.route === "order") lines.push(list.map(function(s){ return P[s.id].x.toFixed(1) + "," + P[s.id].y.toFixed(1); }).join(" "));
+  else list.forEach(function(s){ if(s.id !== home.id && P[home.id]) lines.push(P[home.id].x.toFixed(1) + "," + P[home.id].y.toFixed(1) + " " + P[s.id].x.toFixed(1) + "," + P[s.id].y.toFixed(1)); });
+  return '<svg width="' + mapUI.w + '" height="' + mapUI.h + '" aria-hidden="true">' + lines.map(function(pts){
+    return '<polyline points="' + pts + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9" opacity="0.85" vector-effect="non-scaling-stroke"/>';
+  }).join("") + '</svg>';
+}
+function viewMap(){
+  var list = mapStops(), home = homeStop(), real = isRealAccount();
+  var scr = el("screen");
+  mapUI.w = scr ? scr.clientWidth : 384; mapUI.h = scr ? scr.clientHeight : 812;
+  mapUI.pts = projectStops(list, mapUI.w, mapUI.h, { t:190, r:84, b:250, l:40 });
+  if(mapUI.sel && !list.some(function(s){ return s.id === mapUI.sel; })) mapUI.sel = null;
+  var pins = list.map(function(st){
+    var p = mapUI.pts[st.id], vis = mapStopVisible(st);
+    var isHome = home && st.id === home.id, here = !real && st.here, sel = mapUI.sel === st.id;
+    var cls = "fmap-pin" + (isHome ? " home" : "") + (here ? " here" : "") + (sel ? " sel" : "") + (vis ? "" : " dim");
+    var tip = here ? '<span class="fmap-tip" style="left:' + p.x + 'px; top:' + p.y + 'px;">Sample stop</span>'
+      : (isHome && !sel ? '<span class="fmap-tip home" style="left:' + p.x + 'px; top:' + p.y + 'px;">Home</span>' : '');
+    return '<button type="button" class="' + cls + '" style="left:' + p.x + 'px; top:' + p.y + 'px;" data-action="map-pin" data-id="' + esc(st.id) + '"' +
+      ' aria-label="' + esc(st.name + (st.dates ? ", " + st.dates : "")) + '" aria-pressed="' + sel + '"' + (vis ? '' : ' tabindex="-1" aria-hidden="true"') + '></button>' + tip;
+  }).join("");
+  var chips = [["all", "All stops"], ["wins", "Wins"], ["people", "People"]].concat(home ? [["home", "Home ice"]] : []).map(function(c){
+    return '<button type="button" class="fmap-chip' + (mapUI.filter === c[0] ? ' on' : '') + '" aria-pressed="' + (mapUI.filter === c[0]) + '" data-action="map-filter" data-val="' + c[0] + '">' + c[1] + '</button>';
+  }).join("");
+  var transform = 'transform:translate(' + mapUI.tx + 'px,' + mapUI.ty + 'px) scale(' + mapUI.k + '); --k:' + mapUI.k + ';';
+  return '<div class="fmap" id="fmap">' +
+    '<svg class="fmap-bg" viewBox="0 0 384 812" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<rect width="384" height="812" fill="var(--mapbg)"/>' +
+      '<path d="M-20 250 C60 210 120 240 180 215 C250 186 320 220 410 196 L410 470 C330 500 250 470 180 500 C110 528 40 500 -20 524 Z" fill="var(--mapland)"/>' +
+      '<path d="M-20 560 C70 540 130 575 210 558 C290 540 350 572 410 556 L410 760 C320 786 250 760 170 782 L-20 782 Z" fill="var(--mapland)"/>' +
+      '<g stroke="var(--mapline)" stroke-width="1"><line x1="0" y1="300" x2="384" y2="300"/><line x1="0" y1="420" x2="384" y2="420"/><line x1="0" y1="540" x2="384" y2="540"/><line x1="0" y1="660" x2="384" y2="660"/>' +
+        '<line x1="96" y1="120" x2="96" y2="812"/><line x1="192" y1="120" x2="192" y2="812"/><line x1="288" y1="120" x2="288" y2="812"/></g>' +
+    '</svg>' +
+    '<div class="pebble-tex" aria-hidden="true"></div>' +
+    '<div class="fmap-world" id="fmap-world" style="' + transform + '">' + mapRouteSVG(list) + pins + '</div>' +
+    '<div class="fmap-float">' + statusbar(false) + '</div>' +
+    '<div class="fmap-float fmap-top">' +
+      '<button type="button" class="fmap-round fmap-card" data-action="back" aria-label="Back to passport">‹</button>' +
+      '<div class="fmap-search fmap-card"><span aria-hidden="true">⌕</span><label for="map-q" class="sr-only">Search clubs and cities</label>' +
+        '<input id="map-q" type="search" autocomplete="off" placeholder="Search clubs &amp; cities" value="' + esc(mapUI.q) + '"></div>' +
+    '</div>' +
+    '<div class="fmap-float fmap-chips" role="group" aria-label="Filter stops">' + chips + '</div>' +
+    '<div class="fmap-ctrls">' +
+      '<div class="fmap-zoom fmap-card"><button type="button" data-action="map-zoom" data-val="in" aria-label="Zoom in">+</button><button type="button" data-action="map-zoom" data-val="out" aria-label="Zoom out">−</button></div>' +
+      '<button type="button" class="fmap-locate fmap-card" data-action="map-locate" aria-label="Center on ' + (home ? 'home ice' : 'your season') + '">⌖</button>' +
+      '<button type="button" class="fmap-route fmap-card" data-action="map-route" aria-label="Route: ' + ROUTE_LABELS[mapUI.route] + '. Change route">' +
+        '<svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true"><circle cx="3" cy="3" r="2.5" fill="var(--accent)"/><circle cx="21" cy="11" r="2.5" fill="var(--accent)"/><path d="M4 4 L20 10" stroke="var(--accent)" stroke-width="2" stroke-dasharray="1 3" stroke-linecap="round"/></svg>' +
+        '<span><span class="k">Route</span><span class="v">' + ROUTE_LABELS[mapUI.route] + '</span></span></button>' +
+    '</div>' +
+    '<div style="flex:1;"></div>' +
+    (mapUI.sel ? mapStopSheet(stop(mapUI.sel), list) : mapSummarySheet(list, real)) +
+  '</div>';
+}
+function mapSummarySheet(list, real){
+  var s = seasonMapStats(list);
+  var meta = real ? seasonLabel() + " · on this device" : defaultMe.season.replace(/^Season\s+/i, "").replace(/in progress/i, "sample season");
+  return '<div class="fmap-float fmap-sheet fmap-card">' +
+    '<div class="grab" aria-hidden="true"></div>' +
+    '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:13px;">' +
+      '<div><h2>Your season map</h2><div class="meta">' + esc(meta) + '</div></div>' +
+      (list.length ? '<button type="button" class="lnk" data-action="map-step" data-val="first">Timeline ›</button>' : '') +
+    '</div>' +
+    '<div class="fmap-stats">' +
+      '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
+      '<div class="cell"><div class="num">' + s.regions + '</div><div class="lab">' + s.regionLab + '</div></div><div class="vline"></div>' +
+      '<div class="cell"><div class="num">' + s.km + '</div><div class="lab">KM</div></div><div class="vline"></div>' +
+      '<div class="cell"><div class="num accent">' + s.met + '</div><div class="lab">MET</div></div>' +
+    '</div>' +
+    '<div class="fmap-hint">' + (list.length
+      ? 'Tap any house pin to pull up the stop · drag to pan, pinch or scroll to zoom'
+      : 'No stops yet. Log a visit at any club and it lands here.') + '</div>' +
+  '</div>';
+}
+function mapStopSheet(st, list){
+  var read = latestIceRead(st.id), ice = st.ice || {};
+  var speed = read ? read.speed : ice.speed, curl = read ? read.curl : ice.curl;
+  var visits = (store.visits[st.id] || []).length;
+  var people = (st.met || []).map(function(id){ return curler(id); }).filter(Boolean);
+  var names = people.map(function(c){ return c.name.split(" ")[0]; });
+  var peopleLabel = names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names[names.length - 1] : (names[0] || "No one logged here yet");
+  var idx = list.indexOf(st);
+  var meta = "📍 " + st.club.toUpperCase() + (st.dates ? " · " + st.dates : (st.city ? " · " + st.city.toUpperCase() + ", " + st.prov : ""));
+  var record = st.record && st.record !== "—" ? st.record : (visits ? visits + (visits === 1 ? " visit" : " visits") : "—");
+  return '<div class="fmap-float fmap-sheet fmap-card" role="region" aria-label="' + esc(st.name) + '">' +
+    '<div class="grab" aria-hidden="true"></div>' +
+    '<div style="display:flex; align-items:flex-start; gap:13px; margin-bottom:15px;">' +
+      '<span class="code" style="width:50px; height:50px; flex:none; border-radius:14px; background:var(--panel); display:flex; align-items:center; justify-content:center; font:600 13px \'DM Mono\'; letter-spacing:.04em; color:var(--accent-deep);">' + esc(st.code) + '</span>' +
+      '<div style="flex:1; min-width:0;"><h2 style="font-size:25px; line-height:1.05;">' + esc(st.name) + '</h2><div class="meta">' + esc(meta) + '</div></div>' +
+      '<span style="font:400 22px \'Instrument Serif\'; color:var(--accent-deep); white-space:nowrap;">' + esc(record) + '</span>' +
+    '</div>' +
+    '<div class="fmap-mini">' +
+      '<div><div class="v">' + esc(speed || "—") + '</div><div class="l">SPEED</div></div>' +
+      '<div><div class="v">' + esc(curl || "—") + (curl && curl !== "—" ? '<span style="font-size:11px; color:var(--muted);">ft</span>' : '') + '</div><div class="l">CURL</div></div>' +
+      '<div><div class="v">' + (st.games || []).length + '</div><div class="l">GAMES</div></div>' +
+      '<div><div class="v">' + people.length + '</div><div class="l">MET</div></div>' +
+    '</div>' +
+    '<div class="eyebrow" style="font-size:10px; letter-spacing:.14em; margin-bottom:9px;">People you met here</div>' +
+    '<div style="display:flex; align-items:center; gap:10px; margin-bottom:16px; min-height:36px;">' +
+      (people.length ? '<div class="stack" style="padding-left:2px;">' + people.map(function(c){ return avatar(c.initials, 36); }).join("") + '</div>' : '') +
+      '<span style="font:500 13px \'Hanken Grotesk\'; color:var(--muted);">' + esc(peopleLabel) + '</span>' +
+      (list.length > 1 ? '<button type="button" class="lnk" style="margin-left:auto; font:600 12px \'Hanken Grotesk\'; color:var(--accent-deep); background:none; border:0; cursor:pointer; min-height:44px;" data-action="map-step" data-val="next" aria-label="Next stop">' + (idx + 1) + '/' + list.length + ' ›</button>' : '') +
+    '</div>' +
+    '<div style="display:flex; gap:10px;">' +
+      '<button type="button" class="b solid" style="flex:1; box-shadow:0 12px 24px -12px var(--accent-glow);" data-action="stop" data-id="' + esc(st.id) + '">Open club</button>' +
+      '<button type="button" class="b outline" style="flex:none; width:52px; padding:0;" data-action="map-clear" aria-label="Close stop">✕</button>' +
+    '</div>' +
+  '</div>';
+}
+function applyMapTransform(animate){
+  var w = el("fmap-world"); if(!w) return;
+  w.style.transition = animate ? "transform .5s cubic-bezier(.2,.8,.2,1)" : "none";
+  w.style.transform = "translate(" + mapUI.tx + "px," + mapUI.ty + "px) scale(" + mapUI.k + ")";
+  w.style.setProperty("--k", mapUI.k);
+}
+function mapZoomAt(factor, cx, cy, animate){
+  var k2 = Math.max(0.6, Math.min(10, mapUI.k * factor));
+  mapUI.tx = cx - (cx - mapUI.tx) * (k2 / mapUI.k);
+  mapUI.ty = cy - (cy - mapUI.ty) * (k2 / mapUI.k);
+  mapUI.k = k2; applyMapTransform(animate);
+}
+/* bring a pin to the open part of the map, above the bottom sheet */
+function mapFocus(id, k){
+  var p = mapUI.pts[id]; if(!p) return;
+  mapUI.k = k; mapUI.tx = mapUI.w / 2 - p.x * k; mapUI.ty = mapUI.h * 0.4 - p.y * k;
+  applyMapTransform(true);
+}
+function mapSelect(id){
+  mapUI.sel = id; render();
+  mapFocus(id, Math.max(mapUI.k, 1.6));
+  var pin = document.querySelector('.fmap-pin[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+  if(pin) try{ pin.focus({preventScroll:true}); }catch(e){}
+}
+function mapClear(){ if(!mapUI.sel) return; mapUI.sel = null; render(); }
+function mapStep(which){
+  var list = mapStops().filter(mapStopVisible); if(!list.length) return;
+  var i = list.map(function(s){ return s.id; }).indexOf(mapUI.sel);
+  mapSelect(list[which === "first" || i < 0 ? 0 : (i + 1) % list.length].id);
+}
+/* pointer pan / pinch / wheel zoom on the map world */
+var mapDrag = null, mapPointers = {}, mapSuppressClick = false;
+function mapLocal(e){ var r = el("fmap").getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; }
+function mapPointerEnd(e){
+  if(!mapPointers[e.pointerId]) return;
+  delete mapPointers[e.pointerId];
+  if(Object.keys(mapPointers).length) return;
+  var w = el("fmap-world"); if(w) w.classList.remove("dragging");
+  var d = mapDrag; mapDrag = null;
+  if(d && d.moved){ mapSuppressClick = true; setTimeout(function(){ mapSuppressClick = false; }, 0); }
+  else if(d && !d.onPin && e.type === "pointerup") mapClear();   // a tap on open ice clears the selection
+}
+function bindMapGestures(){
+  document.addEventListener("pointerdown", function(e){
+    var world = e.target.closest && e.target.closest("#fmap-world");
+    if(!world) return;
+    mapPointers[e.pointerId] = mapLocal(e);
+    var ids = Object.keys(mapPointers);
+    if(ids.length === 1){
+      mapDrag = { x:mapPointers[e.pointerId].x, y:mapPointers[e.pointerId].y, tx:mapUI.tx, ty:mapUI.ty, moved:false, onPin:!!e.target.closest(".fmap-pin") };
+    } else if(ids.length === 2 && mapDrag){
+      var a = mapPointers[ids[0]], b = mapPointers[ids[1]];
+      mapDrag.pinch = Math.hypot(a.x - b.x, a.y - b.y); mapDrag.moved = true;
+    }
+  });
+  document.addEventListener("pointermove", function(e){
+    if(!mapDrag || !mapPointers[e.pointerId] || !el("fmap")) return;
+    mapPointers[e.pointerId] = mapLocal(e);
+    var ids = Object.keys(mapPointers);
+    if(ids.length === 2 && mapDrag.pinch){
+      var a = mapPointers[ids[0]], b = mapPointers[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+      mapZoomAt(d / mapDrag.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2, false); mapDrag.pinch = d;
+      return;
+    }
+    var p = mapPointers[e.pointerId], dx = p.x - mapDrag.x, dy = p.y - mapDrag.y;
+    if(!mapDrag.moved && Math.hypot(dx, dy) < 5) return;
+    if(!mapDrag.moved){ mapDrag.moved = true; var w = el("fmap-world"); if(w){ w.classList.add("dragging"); try{ w.setPointerCapture(e.pointerId); }catch(err){} } }
+    mapUI.tx = mapDrag.tx + dx; mapUI.ty = mapDrag.ty + dy; applyMapTransform(false);
+  });
+  document.addEventListener("pointerup", mapPointerEnd);
+  document.addEventListener("pointercancel", mapPointerEnd);
+  document.addEventListener("wheel", function(e){
+    if(!e.target.closest || !e.target.closest("#fmap-world")) return;
+    e.preventDefault();
+    var p = mapLocal(e); mapZoomAt(Math.exp(-e.deltaY * 0.0022), p.x, p.y, false);
+  }, { passive:false });
+}
+
+/* ============================================================
+   Club page — one page, two layers kept distinct: the club (people
+   and play, blue) and its ice and building (facility, red).
+   ============================================================ */
+function clubFollowKey(id){ return "club:" + id; }
+function isFollowingClub(id){ return !!lwwVal(store.follows[clubFollowKey(id)]); }
+function clubTitleHTML(name){
+  var m = String(name).match(/^(.*?)\s+(Curling Club|Curling Center|Curling Centre|CC)$/i);
+  return m ? esc(m[1]) + ' <span class="ital">' + esc(m[2]) + '</span>' : esc(name);
+}
+function directionsURL(st){
+  var q = st.dir && st.dir.address ? st.dir.address : st.club + ", " + st.prov;
+  return "https://maps.apple.com/?q=" + encodeURIComponent(q) + (typeof st.lat === "number" ? "&ll=" + st.lat + "," + st.lng : "");
+}
+/* every review of this club: Locker posts that name it, plus your local ones */
+function clubReviews(st){
+  var key = clubShort(st.club).toLowerCase();
+  var posts = allPosts().filter(function(p){ return p.type === "review" && clubShort(p.club).toLowerCase() === key; })
+    .map(function(p){ return { post:p, stars:clampStars(p.stars), note:p.note || "" }; });
+  var mine = (store.reviews[st.id] || []).map(function(r){ return { local:r, stars:clampStars(r.stars), note:r.note || "" }; });
+  return mine.concat(posts);
+}
+function clubSec(dot, label, add){
+  return '<div class="club-sec"><span class="lab"><span class="ldot ' + dot + '"></span>' + label + '</span>' + (add || '') + '</div>';
+}
+function clubIceCells(st, thirdLabel){
+  var reads = store.iceReads[st.id] || [], r = reads[0], ice = st.ice || {};
+  var sample = !r && !st.dir;
+  var speed = r ? r.speed : ice.speed, curl = r ? r.curl : ice.curl;
+  var speedLab = r ? (r.date ? "SPEED · " + r.date : "SPEED") : (sample ? "SPEED · " + ice.speedSec + " · SAMPLE" : "SPEED");
+  return '<div class="iceread">' +
+    '<div class="cell"><div class="v">' + esc(speed || "—") + '</div><div class="l">' + esc(speedLab.toUpperCase()) + '</div></div>' +
+    '<div class="cell"><div class="v">' + esc(curl || "—") + (curl && curl !== "—" ? '<small>ft</small>' : '') + '</div><div class="l">CURL</div></div>' +
+    '<div class="cell"><div class="v accent">' + reads.length + '</div><div class="l">' + esc(thirdLabel || (reads.length === 1 ? "YOUR READ" : "YOUR READS")) + '</div></div>' +
+  '</div>';
+}
+function clubPeople(st){
+  return st.met.map(function(mid){
+    var c = curler(mid); if(!c) return "";
+    var on = isFollowing(c);
+    var btn = '<button class="pill-btn' + (on ? ' ghost' : '') + '" aria-label="' + esc((on ? "Unfollow " : "Follow ") + c.name) + '" aria-pressed="' + on + '" data-action="follow" data-id="' + c.id + '" data-stop="' + st.id + '">' + (on ? 'Following' : 'Follow') + '</button>';
     return '<div class="prow">' +
       '<span role="button" tabindex="0" aria-label="' + esc("View " + c.name + " profile") + '" data-action="curler" data-id="' + c.id + '" style="display:flex; cursor:pointer;">' + avatar(c.initials, 40, 'av') + '</span>' +
       '<div style="flex:1; min-width:0; cursor:pointer;" role="button" tabindex="0" aria-label="' + esc("View " + c.name + " profile") + '" data-action="curler" data-id="' + c.id + '">' +
         '<div class="nm">' + esc(c.name) + '</div><div class="ro">' + esc(c.role.toUpperCase()) + ' · ' + esc(c.club.toUpperCase()) + '</div><div>' + esc(rosterSummary(c)) + '</div></div>' +
       btn + '</div>';
-  }).join("") : '<div class="ro" style="color:var(--muted);">No connections logged here yet.</div>';
+  }).join("");
+}
+function clubTabs(st, tab){
+  return '<div class="club-tabs" role="tablist" aria-label="' + esc(st.club) + '">' +
+    [["overview", "Overview", ""], ["ice", "The Ice", "ice"], ["community", "Community", "club"]].map(function(t){
+      var on = tab === t[0];
+      return '<button type="button" role="tab" id="club-tab-' + t[0] + '" aria-selected="' + on + '" aria-controls="club-panel"' + (t[2] ? ' class="' + t[2] + '"' : '') +
+        ' data-action="club-tab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join("") + '</div>';
+}
+function clubCollapsedHead(st, layer, right){
+  return statusbar(false) +
+    '<div class="club-head"><button class="backbtn" style="width:44px; height:44px;" data-action="back" aria-label="Back">‹</button>' +
+      '<div style="flex:1; min-width:0;"><div class="t">' + esc(st.club.replace(/\s+Curling Club$/i, " CC")) + '</div>' +
+      '<div class="k"><span class="ldot ' + (layer === "ice" ? 'ice' : 'club') + '" style="width:6px; height:6px;"></span>' + (layer === "ice" ? "THE ICE" : "THE CLUB") + '</div></div>' +
+      right + '</div>';
+}
+function clubFollowBtn(st, cls){
+  var on = isFollowingClub(st.id);
+  return '<button type="button" class="' + cls + '" data-action="follow-club" data-id="' + esc(st.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Unfollow ' : 'Follow ') + esc(st.club) + '">♡</button>';
+}
+function viewStop(id){
+  var st = stop(id);
+  if(!st) return viewPassport();
+  var tab = ["overview", "ice", "community"].indexOf(ui.clubTab) > -1 ? ui.clubTab : "overview";
+  var home = homeStop(), isHome = !!(home && home.id === st.id && isRealAccount());
+  var d = st.dir, visits = store.visits[st.id] || [], reviews = clubReviews(st);
+  var avg = reviews.length ? (reviews.reduce(function(a, r){ return a + r.stars; }, 0) / reviews.length).toFixed(1) : "—";
+  var head, body, actions = "";
 
-  return '<div class="stop-hero">' +
-      '<div class="tex"></div>' +
-      '<svg viewBox="0 0 384 228" preserveAspectRatio="none"><g stroke="#fff" opacity="0.16">' +
-        '<line x1="0" y1="150" x2="384" y2="150" stroke-width="2"/>' +
-        '<line x1="0" y1="150" x2="384" y2="150" stroke="var(--house-red)" stroke-width="2" opacity="0.5"/>' +
-        '<line x1="0" y1="186" x2="384" y2="186" stroke-width="1.5"/></g></svg>' +
-      '<div class="arc"></div>' +
-      statusbar(true) +
-      '<button class="hero-back" data-action="back" aria-label="Back">‹</button>' +
-      '<div class="cap"><div class="loc">📍 ' + esc(st.club.toUpperCase().split(" ")[0]) + ', ' + esc(st.prov) + ' · ' + esc(st.dates) + '</div>' +
-        '<h1>' + esc(st.name.split(" ")[0]) + ' <span class="ital">' + esc(st.name.split(" ").slice(1).join(" ") || "Curling Club") + '</span></h1></div>' +
-    '</div>' +
-    '<div class="scroll" style="padding-top:16px;">' +
-      '<div><div class="sec-head" style="margin-bottom:8px;"><span class="lab">Ice read</span></div>' +
-        '<div class="iceread">' +
-          '<div class="cell"><div class="v">' + esc(ice.speed) + '</div><div class="l">SPEED · ' + esc(ice.speedSec) + '</div></div>' +
-          '<div class="cell"><div class="v">' + esc(ice.curl) + '<small>ft</small></div><div class="l">CURL</div></div>' +
-          '<div class="cell"><div class="v accent">' + esc(ice.rec) + '</div><div class="l">SAMPLE W–L</div></div>' +
-        '</div></div>' +
-      iceReadList +
-      '<div class="add-row">' +
-        '<button class="pill-btn ghost" data-action="log-visit" data-id="' + st.id + '">Log visit</button>' +
-        '<button class="pill-btn ghost" data-action="add-iceread" data-id="' + st.id + '">Ice read</button>' +
-        '<button class="pill-btn ghost" data-action="add-review" data-id="' + st.id + '">Write review</button>' +
+  if(tab === "overview"){
+    var badge = d ? "CLUB" + (d.yearFounded ? " · EST. " + d.yearFounded : "") : "CLUB · " + st.prov + " · SAMPLE";
+    var sub = d
+      ? (isHome ? "Home ice — " : "") + (d.sheets ? d.sheets + " sheets · " : "") + d.city + ", " + st.prov
+      : st.name + (st.dates ? " · " + st.dates : "");
+    head = '<div class="club-hero">' +
+        '<div class="tex"></div>' +
+        '<svg viewBox="0 0 384 248" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%;" aria-hidden="true"><g stroke="#fff" opacity="0.14">' +
+          '<line x1="0" y1="170" x2="384" y2="170" stroke-width="2"/><line x1="0" y1="170" x2="384" y2="170" stroke="var(--house-red)" stroke-width="2" opacity="0.55"/>' +
+          '<line x1="0" y1="206" x2="384" y2="206" stroke-width="1.5"/></g></svg>' +
+        '<div class="arc"></div><div class="shade"></div>' +
+        '<div style="position:relative; z-index:4;">' + statusbar(true) + '</div>' +
+        '<button class="hero-back" data-action="back" aria-label="Back">‹</button>' +
+        '<div class="hero-act">' + clubFollowBtn(st, "") +
+          '<a href="' + esc(directionsURL(st)) + '" target="_blank" rel="noopener noreferrer" aria-label="Directions to ' + esc(st.club) + ' (opens Maps)">↗</a></div>' +
+        '<div class="cap"><span class="club-badge"><span class="d"></span>' + esc(badge) + '</span>' +
+          '<h1>' + clubTitleHTML(st.club) + '</h1><div class="sub">' + esc(sub) + '</div></div>' +
       '</div>' +
-      '<div class="card glist">' +
-        '<div class="ghead"><span class="t">Sample games here</span><span class="n">' + st.games.length + ' GP</span></div>' +
-        games +
+      '<div style="flex:none; padding:0 20px;">' +
+        '<div class="club-strip">' +
+          '<div class="cell"><div class="num">' + (d && d.sheets ? d.sheets : "—") + '</div><div class="lab"><span class="ldot ice"></span>SHEETS</div></div><div class="vline"></div>' +
+          '<div class="cell"><div class="num">' + visits.length + '</div><div class="lab"><span class="ldot club"></span>VISITS</div></div><div class="vline"></div>' +
+          '<div class="cell"><div class="num">' + esc(st.record || "—") + '</div><div class="lab"><span class="ldot you"></span>' + (d ? "YOUR W–L" : "SAMPLE W–L") + '</div></div><div class="vline"></div>' +
+          '<div class="cell"><div class="num accent">' + avg + '</div><div class="lab"><span class="ldot club"></span>RATING</div></div>' +
+        '</div>' +
+        '<div style="margin-top:6px;">' + clubTabs(st, tab) + '</div>' +
+      '</div>';
+    var history = st.games.map(function(g){
+      return '<div class="gline"><span class="statusdot" style="background:' + (g.res === "W" ? 'var(--accent)' : 'var(--muted)') + ';' + (g.res === "W" ? '' : ' opacity:.5;') + '"></span>' +
+        '<span class="nm">' + esc(g.opp) + '</span><span class="score">' + esc(g.score) + '</span>' +
+        '<span class="res" style="color:' + resColor(g.res) + ';">' + esc(g.res) + '</span></div>';
+    }).concat(visits.map(function(v){
+      return '<div class="gline"><span class="statusdot" style="background:var(--house-blue);"></span><span class="nm">Visit · ' + esc(v.date) + '</span>' +
+        (v.note ? '<span class="sub" style="max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(v.note) + '</span>' : '') + '</div>';
+    })).join("");
+    body =
+      '<div>' + clubSec("ice", "The ice · ice read", '<button type="button" class="add" data-action="add-iceread" data-id="' + esc(st.id) + '">+ Add</button>') + clubIceCells(st) + '</div>' +
+      '<div>' + clubSec("club", "The club · your history") +
+        '<div class="card glist">' + (history || '<div class="gline"><span class="nm" style="color:var(--muted); font-weight:500;">No games or visits logged here yet</span></div>') + '</div>' +
+        (st.games.length && !d ? '<div class="sub" style="margin-top:6px; font:500 10px \'DM Mono\'; color:var(--muted);">GAMES SHOWN ARE SAMPLE DATA</div>' : '') + '</div>' +
+      (st.met.length ? '<div>' + clubSec("club", "The club · people you met here") + '<div style="display:flex; flex-direction:column; gap:12px;">' + clubPeople(st) + '</div></div>' : '');
+    var fol = isFollowingClub(st.id);
+    actions = '<div class="club-actions">' +
+      '<button type="button" class="b ' + (fol ? 'club-outline' : 'club-solid') + '" data-action="follow-club" data-id="' + esc(st.id) + '" aria-pressed="' + fol + '">' + (fol ? 'Following club' : 'Follow club') + '</button>' +
+      '<button type="button" class="b outline" data-action="log-visit" data-id="' + esc(st.id) + '">＋ Log visit</button></div>';
+  }
+
+  if(tab === "ice"){
+    head = clubCollapsedHead(st, "ice", '<a class="iconbtn" href="' + esc(directionsURL(st)) + '" target="_blank" rel="noopener noreferrer" aria-label="Directions to ' + esc(st.club) + ' (opens Maps)">↗</a>') +
+      '<div style="flex:none; margin:8px 18px 0;">' + clubTabs(st, tab) + '</div>';
+    var reads = submissionCard("Your ice reads", store.iceReads[st.id] || [], function(r){
+      return '<div class="subrow"><span class="nm">' + esc(r.speed) + ' · ' + esc(r.curl) + ' ft</span>' +
+        '<span class="meta">' + esc((r.date || "Date not recorded") + " · " + (r.sheet ? "Sheet " + r.sheet : "Sheet not recorded")) + '</span></div>' +
+        (r.note ? '<div class="subrow" style="border-top:0; padding-top:0;"><span class="meta">' + esc(r.note) + '</span></div>' : '');
+    });
+    var iceType = d && d.iceType ? (d.iceType === "Dedicated" ? "Ded." : d.iceType) : "—";
+    body =
+      '<div class="facts">' +
+        '<div class="cell"><div class="num">' + (d && d.sheets ? d.sheets : "—") + '</div><div class="lab">SHEETS</div></div><div class="vline"></div>' +
+        '<div class="cell"><div class="num">' + (d && d.yearFounded ? d.yearFounded : "—") + '</div><div class="lab">FOUNDED</div></div><div class="vline"></div>' +
+        '<div class="cell"><div class="num">' + esc(iceType) + '</div><div class="lab">ICE</div></div>' +
       '</div>' +
-      visitList +
-      reviewList +
-      '<div class="sec-head"><span class="lab">People you met here</span></div>' +
-      '<div style="display:flex; flex-direction:column; gap:12px;">' + people + '</div>' +
-    '</div>';
+      '<div>' + clubSec("ice", "Ice read · " + (store.iceReads[st.id] || []).length + " of your reads", '<button type="button" class="add" data-action="add-iceread" data-id="' + esc(st.id) + '">+ Add</button>') + clubIceCells(st, "READS") + '</div>' +
+      reads +
+      (d && d.venue && d.venue !== "Dedicated facility" ? '<div>' + clubSec("ice", "The building") + '<div class="card" style="padding:12px 14px; font:600 14px \'Hanken Grotesk\'; color:var(--ink);">' + esc(d.venue) + '<div class="sub" style="margin-top:3px;">' + esc((d.iceType ? d.iceType + " ice · " : "") + (d.region || "")) + '</div></div></div>' : '') +
+      '<div>' + clubSec("ice", "Getting there") +
+        '<div class="getthere"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><g stroke="var(--line)" stroke-width="0.4" opacity="0.8"><line x1="0" y1="13" x2="100" y2="13"/><line x1="0" y1="26" x2="100" y2="26"/><line x1="28" y1="0" x2="28" y2="40"/><line x1="62" y1="0" x2="62" y2="40"/></g></svg>' +
+          '<span class="pin" aria-hidden="true"></span>' +
+          '<div class="bar"><span class="addr">' + esc(d && d.address ? d.address : st.club + ", " + st.prov) + '</span>' +
+          '<a href="' + esc(directionsURL(st)) + '" target="_blank" rel="noopener noreferrer">Directions</a></div></div></div>';
+    actions = '<div class="club-actions">' +
+      '<button type="button" class="b solid" data-action="log-visit" data-id="' + esc(st.id) + '">＋ Log visit</button>' +
+      '<button type="button" class="b outline" data-action="add-iceread" data-id="' + esc(st.id) + '">Add ice read</button></div>';
+  }
+
+  if(tab === "community"){
+    head = clubCollapsedHead(st, "club", clubFollowBtn(st, "iconbtn")) + '<div style="flex:none; margin:8px 18px 0;">' + clubTabs(st, tab) + '</div>';
+    var dist = [5, 4, 3, 2, 1].map(function(n){
+      var c = reviews.filter(function(r){ return r.stars === n; }).length;
+      return '<div class="bar"><span style="width:8px;">' + n + '</span><i><b style="width:' + (reviews.length ? Math.round(c * 100 / reviews.length) : 0) + '%;"></b></i></div>';
+    }).join("");
+    var cards = reviews.map(function(r){
+      var who = r.local ? person("me") : (person(r.post.author) || { initials:"?", name:"Unknown curler" });
+      var when = r.local ? (r.local.at ? new Date(r.local.at).toLocaleDateString(undefined, { month:"short", year:"numeric" }).toUpperCase() : "") : postTime(r.post);
+      return '<div class="card review">' +
+        '<div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">' + avatar(who.initials, 34) +
+          '<div style="flex:1;"><div style="font:700 13px \'Hanken Grotesk\'; color:var(--ink);">' + esc(who.name) + '</div><div class="sub" style="font-size:10px;">' + esc(when) + (r.local ? ' · ON THIS DEVICE' : '') + '</div></div>' +
+          starsRow(r.stars) +
+          (r.local ? '<button class="b outline" style="min-width:44px; min-height:44px; padding:0;" aria-label="Review actions" data-action="review-actions" data-id="' + esc(r.local.id) + '" data-stop="' + esc(st.id) + '">⋯</button>' : '') +
+        '</div>' +
+        (r.note ? '<div class="txt">' + esc(r.note) + '</div>' : '') + '</div>';
+    }).join("");
+    var metFollowing = st.met.map(curler).filter(function(c){ return c && isFollowing(c); });
+    body =
+      '<div class="rating">' +
+        '<div style="text-align:center; flex:none; min-width:84px;"><div class="big">' + avg + '</div><div style="margin-top:3px;">' + starsRow(Math.round(+avg || 0)) + '</div>' +
+          '<div class="sub" style="font-size:10px; margin-top:4px;">' + reviews.length + (reviews.length === 1 ? ' REVIEW' : ' REVIEWS') + '</div></div>' +
+        '<div class="bars" aria-hidden="true">' + dist + '</div>' +
+      '</div>' +
+      '<button type="button" class="b outline" data-action="add-review" data-id="' + esc(st.id) + '">Write a review</button>' +
+      (cards || '<div class="card" style="padding:14px; color:var(--muted); font:500 14px/1.45 \'Hanken Grotesk\';">No reviews of this club yet. Yours stays on this device.</div>') +
+      (st.met.length ? '<div class="row" style="padding:2px;">' + avatarStack(st.met) +
+        '<div style="flex:1;"><div style="font:700 13px \'Hanken Grotesk\'; color:var(--ink);">' + st.met.length + (st.met.length === 1 ? ' curler' : ' curlers') + ' you met here</div>' +
+        '<div class="sub" style="font-size:10px;">' + metFollowing.length + ' YOU FOLLOW</div></div>' +
+        '<button type="button" class="sec-head" style="background:none; border:0; min-height:44px;" data-action="club-tab" data-tab="overview"><span class="act" style="color:var(--house-blue);">See all</span></button></div>' : '');
+  }
+
+  return head +
+    '<div class="scroll" id="club-panel" role="tabpanel" aria-labelledby="club-tab-' + tab + '" style="padding-top:14px; gap:15px;">' + body + '</div>' +
+    actions;
 }
 
 function viewCurler(id){
@@ -1858,9 +3097,9 @@ function viewCurler(id){
 /* ============================================================
    Router / nav stack
    ============================================================ */
-var state = { tab:"passport", stack:[] }; // stack entries: {view:"stop"|"curler", id}
+var state = { tab:"passport", stack:[] }; // stack entries: {view:"stop"|"curler"|"map", id}
 // transient view UI (search boxes, locker filter) — not persisted
-var ui = { lockerTab:"following", lockerSearch:false, lockerQ:"", rosterSearch:false, rosterQ:"" };
+var ui = { lockerTab:"following", lockerSearch:false, lockerQ:"", rosterSearch:false, rosterQ:"", clubTab:"overview" };
 
 function render(opts){
   // keepScroll: re-rendering the same view after an in-view mutation (follow,
@@ -1873,7 +3112,7 @@ function render(opts){
   if(!currentUser()){ el("view").innerHTML = viewAuth(); el("view").scrollTop = 0; return; }
   var html, top = state.stack[state.stack.length - 1];
   if(top){
-    html = top.view === "stop" ? viewStop(top.id) : viewCurler(top.id);
+    html = top.view === "stop" ? viewStop(top.id) : top.view === "map" ? viewMap() : viewCurler(top.id);
   } else {
     html = ({ passport:viewPassport, locker:viewLocker, spiels:viewSpiels, roster:viewRoster }[state.tab])();
   }
@@ -1885,7 +3124,7 @@ function render(opts){
 
 function syncHash(mode){
   var top = state.stack[state.stack.length - 1];
-  var h = top ? (top.view + "/" + top.id) : state.tab;
+  var h = top ? (top.view + (top.id ? "/" + top.id : "")) : state.tab;
   if(("#" + h) !== location.hash){
     if(mode === "replace") history.replaceState(null, "", "#" + h);
     else history.pushState({curlplanRoute:true}, "", "#" + h);
@@ -1907,7 +3146,8 @@ function applyHash(){
   var h = (location.hash || "").replace(/^#/, "");
   if(!h){ return; }
   var parts = h.split("/");
-  if(parts[0] === "stop" && stop(parts[1])){ state.tab = "passport"; state.stack = [{view:"stop", id:parts[1]}]; return; }
+  if(parts[0] === "stop" && stop(parts[1])){ state.tab = "passport"; state.stack = [{view:"stop", id:parts[1]}]; ui.clubTab = "overview"; return; }
+  if(parts[0] === "map"){ state.tab = "passport"; state.stack = [{view:"map", id:""}]; return; }
   if(parts[0] === "curler" && curler(parts[1])){ state.tab = "roster"; state.stack = [{view:"curler", id:parts[1]}]; return; }
   if(["passport","locker","spiels","roster"].indexOf(parts[0]) > -1){ state.tab = parts[0]; state.stack = []; }
 }
@@ -2013,6 +3253,7 @@ function openSettings(trigger){
     m.textContent = u
       ? (u.demo ? "Demo session · " + teamLabel(me.club, me.name) : u.email + " · " + teamLabel(me.club, me.name))
       : "Signed out";
+    if(u && u.local) m.textContent = "This device · " + teamLabel(me.club, me.name);
   }
   openManagedSheet("sheet", "scrim", trigger);
 }
@@ -2651,6 +3892,7 @@ function restoreBackup(){
    Event delegation
    ============================================================ */
 document.addEventListener("change", async function(e){
+  if(e.target.id === "ob-file"){ if(e.target.files[0]) onboardingRestore(e.target.files[0]); return; }
   if(e.target.id !== "backup-file") return;
   pendingBackup = null;
   var file = e.target.files[0]; if(!file) return;
@@ -2660,6 +3902,13 @@ document.addEventListener("change", async function(e){
   } catch(error){toast(error.message);}
 });
 el("screen").addEventListener("keydown", function(e){
+  if(e.key === "Enter" && e.target.id === "ob-name"){ e.preventDefault(); obNext(); return; }
+  if(e.key === "Enter" && e.target.id === "map-q"){
+    e.preventDefault(); var hit = mapStops().filter(mapStopVisible)[0];
+    if(hit) mapSelect(hit.id); else toast("No club matches that search");
+    return;
+  }
+  if(e.key === "Escape" && mapUI.sel && el("fmap") && !activeSheet){ mapClear(); return; }
   if(e.key !== "Enter" && e.key !== " ") return;
   if(e.target.closest("button, a, input, select, textarea")) return;
   var control = e.target.closest('[role="button"][data-action]');
@@ -2686,7 +3935,55 @@ el("screen").addEventListener("click", function(e){
 
   switch(action){
     case "tab":      gotoTab(t.getAttribute("data-tab")); break;
-    case "stop":     push("stop", id); break;
+    case "stop":     ui.clubTab = "overview"; push("stop", id); break;
+    case "open-map": resetMapView(); push("map", ""); break;
+    case "club-tab": {
+      ui.clubTab = t.getAttribute("data-tab"); render();
+      var tb = el("club-tab-" + ui.clubTab); if(tb) tb.focus({preventScroll:true});
+      break;
+    }
+    case "follow-club": {
+      var fc = stop(id);
+      if(fc && currentUser()){ var on = !isFollowingClub(id); store.follows[clubFollowKey(id)] = lwwEntry(on, Date.now()); saveStore(); render({keepScroll:true}); toast(on ? "Following " + fc.club : "Unfollowed " + fc.club); }
+      break;
+    }
+
+    // season map
+    case "map-pin":    if(!mapSuppressClick) mapSelect(id); break;
+    case "map-clear":  mapClear(); break;
+    case "map-step":   mapStep(t.getAttribute("data-val")); break;
+    case "map-filter": mapUI.filter = t.getAttribute("data-val"); mapUI.sel = null; render(); break;
+    case "map-route": {
+      var rk = ["order", "home", "off"]; mapUI.route = rk[(rk.indexOf(mapUI.route) + 1) % rk.length]; render();
+      var rb = document.querySelector(".fmap-route"); if(rb) rb.focus({preventScroll:true});
+      break;
+    }
+    case "map-zoom":   mapZoomAt(t.getAttribute("data-val") === "in" ? 1.6 : 1 / 1.6, mapUI.w / 2, mapUI.h * 0.42, true); break;
+    case "map-locate": {
+      var hs = homeStop(), ms = mapStops(), focus = (hs && mapUI.pts[hs.id]) ? hs : ms[0];
+      if(focus) mapFocus(focus.id, 2.2); else toast("No stops on the map yet");
+      break;
+    }
+
+    // onboarding
+    case "ob-start":     ob.start = "clean"; obGo(2); break;
+    case "ob-restore":   ob.start = "restore"; obGo(2); break;
+    case "ob-back":      obGo(ob.step - 1); break;
+    case "ob-next":      obNext(); break;
+    case "ob-role":      ob.role = t.getAttribute("data-val"); obRefresh('[data-action="ob-role"][data-val="' + ob.role + '"]'); break;
+    case "ob-exp":       ob.exp = t.getAttribute("data-val"); obRefresh('[data-action="ob-exp"][data-val="' + ob.exp + '"]'); break;
+    case "ob-club": {
+      ob.clubId = id; var oc = dirClub(id); if(oc) ob.q = oc.name;
+      obRefresh('[data-action="ob-club"][data-id="' + id + '"]');
+      break;
+    }
+    case "ob-skip-home": ob.clubId = null; obGo(4); break;
+    case "ob-start-opt": ob.start = t.getAttribute("data-val"); obRefresh('[data-action="ob-start-opt"][data-val="' + ob.start + '"]'); break;
+    case "ob-pick-file": { var of = el("ob-file"); if(of) of.click(); break; }
+    case "ob-theme":     prefs.theme = t.getAttribute("data-val") === "arena" ? "arena" : "ice"; applyPrefs(); savePrefs(); syncSettings(); obRefresh('[data-action="ob-theme"][data-val="' + prefs.theme + '"]'); break;
+    case "ob-accent":    prefs.accent = t.getAttribute("data-val"); applyPrefs(); savePrefs(); syncSettings(); obRefresh('[data-action="ob-accent"][data-val="' + prefs.accent + '"]'); break;
+    case "ob-pebble":    prefs.pebble = !prefs.pebble; applyPrefs(); savePrefs(); syncSettings(); obRefresh('[data-action="ob-pebble"]'); break;
+    case "ob-finish":    finishOnboarding(); break;
     case "curler":   push("curler", id); break;
     case "back":     back(); break;
     case "backup": openBackup(); break;
@@ -2729,7 +4026,7 @@ el("screen").addEventListener("click", function(e){
       break;
     }
     case "signout": {
-      signOut(); closeSettings(); refreshStore(); refreshMe();
+      signOut(); closeSettings(); refreshStore(); refreshMe(); resetOnboarding();
       state.tab = "passport"; state.stack = [];
       render(); syncHash("replace"); toast("Signed out");
       break;
@@ -2792,6 +4089,26 @@ el("sheet-body").addEventListener("change", persistEditorDraft);
 /* live search: re-render only the results list so the input keeps focus */
 el("screen").addEventListener("input", function(e){
   if(!e.target || !e.target.id) return;
+  if(e.target.id === "ob-name"){
+    ob.name = e.target.value; var oc = el("ob-cta");
+    if(oc){ if(ob.name.trim()) oc.removeAttribute("aria-disabled"); else oc.setAttribute("aria-disabled", "true"); }
+    return;
+  }
+  if(e.target.id === "ob-q"){
+    ob.q = e.target.value; var orr = el("ob-results"); if(orr) orr.innerHTML = obResults();
+    var on = el("ob-q-n"); if(on) on.textContent = obCount();
+    return;
+  }
+  if(e.target.id === "map-q"){
+    mapUI.q = e.target.value; mapUI.sel = null;
+    var list = mapStops();
+    Array.prototype.forEach.call(document.querySelectorAll(".fmap-pin"), function(b){
+      var st = stop(b.getAttribute("data-id")), vis = !!st && mapStopVisible(st);
+      b.classList.toggle("dim", !vis);
+      if(vis){ b.removeAttribute("tabindex"); b.removeAttribute("aria-hidden"); } else { b.setAttribute("tabindex", "-1"); b.setAttribute("aria-hidden", "true"); }
+    });
+    return;
+  }
   if(e.target.id === "locker-q"){ ui.lockerQ = e.target.value; var ln = el("locker-list"); if(ln) ln.innerHTML = lockerCards(); }
   else if(e.target.id === "roster-q"){ ui.rosterQ = e.target.value; var rn = el("roster-list"); if(rn) rn.innerHTML = rosterRows(); }
 });
@@ -2815,6 +4132,8 @@ applyHash();
 migrateLegacyStore();
 refreshStore();
 refreshMe();
+resetOnboarding();
+bindMapGestures();
 render();
 
 /* durability: flush any debounced hot write (likes/follows) before the page
