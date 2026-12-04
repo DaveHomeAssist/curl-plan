@@ -371,7 +371,8 @@ struct AuthView: View {
         ZStack(alignment: .topLeading) {
             settings.card
             PebbleOverlay(opacity: settings.pebbleOpacity)
-            HouseRing(size: 190).offset(x: -30, y: -30)
+            // Fixed layout frame: the ring overflows it instead of growing the card past 132pt.
+            HouseRing(size: 190).frame(width: 160, height: 132, alignment: .topLeading).offset(x: -30, y: -30)
             RockView(size: 66, full: true).offset(x: 46, y: 40)
             VStack(alignment: .leading, spacing: 2) {
                 OnboardingLabel(text: "Passport preview")

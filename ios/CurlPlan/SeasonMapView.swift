@@ -69,6 +69,7 @@ struct SeasonMapView: View {
             }
         }
         .background(settings.screen.ignoresSafeArea())
+        .onAppear { camera = fit(stops) }
         .onChange(of: filter) { _, _ in deselectHidden(stops) }
         .onChange(of: query) { _, _ in deselectHidden(stops) }
     }
@@ -80,6 +81,22 @@ struct SeasonMapView: View {
     // MARK: Map
 
     private func coordinate(_ s: Stop) -> CLLocationCoordinate2D { .init(latitude: s.lat, longitude: s.lng) }
+
+    /// Frames every stop in the band between the chips and the bottom sheet:
+    /// the region runs south of the pins so the sheet never covers them.
+    private func fit(_ stops: [Stop]) -> MapCameraPosition {
+        guard let first = stops.first else { return .automatic }
+        var minLat = first.lat, maxLat = first.lat, minLng = first.lng, maxLng = first.lng
+        for s in stops {
+            minLat = min(minLat, s.lat); maxLat = max(maxLat, s.lat)
+            minLng = min(minLng, s.lng); maxLng = max(maxLng, s.lng)
+        }
+        let latSpan = min(max((maxLat - minLat) * 2.4, 4), 150)
+        let lngSpan = min(max((maxLng - minLng) * 1.4, 4), 300)
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2 - latSpan * 0.16,
+                                            longitude: (minLng + maxLng) / 2)
+        return .region(MKCoordinateRegion(center: center, span: .init(latitudeDelta: latSpan, longitudeDelta: lngSpan)))
+    }
 
     private func map(_ stops: [Stop]) -> some View {
         Map(position: $camera) {
@@ -165,7 +182,7 @@ struct SeasonMapView: View {
             if let h = home {
                 camera = .region(MKCoordinateRegion(center: coordinate(h), span: .init(latitudeDelta: 3, longitudeDelta: 3)))
             } else {
-                camera = .automatic
+                camera = fit(stops)
             }
         }
     }
@@ -334,6 +351,7 @@ struct SeasonMapView: View {
                 VRule()
                 statCell("\(s.met)", "MET", accent: true)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 12)
             .background(settings.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             Text(stops.isEmpty
