@@ -686,7 +686,9 @@ struct ProgressSheet: View {
                 Rectangle().fill(Color(hex: 0xC0402C).opacity(0.6)).frame(width: 2).offset(x: w * 0.62)
                 HouseRing(size: h - 2).offset(x: w - h + 1)
                 if showStone {
-                    RockView(size: h + 4, full: false).offset(x: min(max(0, w * pct - (h + 4) / 2), w - h - 4))
+                    let stone: CGFloat = h + 4
+                    let x: CGFloat = min(max(0, w * CGFloat(pct) - stone / 2), w - stone)
+                    RockView(size: stone, full: false).offset(x: x)
                 }
             }
             .overlay(Capsule().strokeBorder(settings.line, lineWidth: 1))
