@@ -3,15 +3,18 @@ import UniformTypeIdentifiers
 
 // Onboarding — "First trip down the sheet". Signed-out visitors land here: name and
 // position, home ice from the club directory, how the season starts, how the ice
-// looks. Everything stays on this device. No email, password or token is ever asked
-// for; real accounts stay unavailable until the Clerk + D1 backend is verified.
+// looks. The season always lives on this device. When the build has an account
+// backend, step 4 offers an account (handle + password, no email) that backs the
+// season up and syncs it to other devices; "This phone only" keeps it local.
 // Mirrors the web ob* steps in index.html.
 struct AuthView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var store: Store
+    @EnvironmentObject var accounts: AccountRuntime
+    @EnvironmentObject var sync: AccountSync
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    enum StartMode: String { case clean, demo, restore }
+    enum StartMode: String { case account, clean, demo, restore }
 
     @State private var step = 1
     @State private var name = ""
@@ -23,6 +26,16 @@ struct AuthView: View {
     @State private var importing = false
     @State private var restoreError: String?
     @State private var loaded = false
+    // Account path (step 4)
+    @State private var handle = ""
+    @State private var password = ""
+    @State private var accountBusy = false
+    @State private var accountError: String?
+    @State private var createdAccountID: String?
+    @State private var signingIn = false
+    // Device-only path: what is already in the device bucket, and whether to pick it up
+    @State private var existing = Store.SeasonSummary(owner: nil, clubs: 0, games: 0, records: 0)
+    @State private var resumeLocal = false
 
     private var homeClub: DirectoryClub? { ClubDirectory.club(clubId) }
     private var profile: DeviceProfile? { DeviceProfile.cleaned(name: name, role: role, exp: exp, clubId: clubId) }
@@ -30,17 +43,26 @@ struct AuthView: View {
     var body: some View {
         Group {
             switch step {
-            case 1: OnboardingWelcome(onStart: { go(2) }, onRestore: { go(4); start = .restore })
+            case 1: OnboardingWelcome(canSignIn: accounts.isConfigured, onStart: { go(2) },
+                                      onSignIn: { signingIn = true }, onRestore: { go(4); start = .restore })
             case 2: frame(gameStep, foot: gameFoot)
             case 3: frame(homeStep, foot: homeFoot)
             case 4: frame(startStep, foot: startFoot)
             case 5: frame(lookStep, foot: lookFoot)
-            default: OnboardingDone(club: homeClub, role: role) { finish() }
+            default: OnboardingDone(club: homeClub, role: role,
+                                    clubs: resuming ? max(existing.clubs, homeClub == nil ? 0 : 1) : (homeClub == nil ? 0 : 1),
+                                    games: resuming ? existing.games : 0,
+                                    synced: createdAccountID != nil) { finish() }
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
         .onAppear(perform: prefill)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in restore(result) }
+        .sheet(isPresented: $signingIn) {
+            AccountCredentialSheet(mode: .signIn, initialHandle: accounts.savedHandle ?? "") { h, p in
+                await AccountFlows.signIn(handle: h, password: p, accounts: accounts, sync: sync, store: store)
+            }
+        }
         .alert("Nothing was restored", isPresented: Binding(get: { restoreError != nil }, set: { if !$0 { restoreError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(restoreError ?? "") }
@@ -55,13 +77,48 @@ struct AuthView: View {
             name = p.name; role = p.role; exp = p.exp; clubId = p.clubId
             query = homeClub?.name ?? ""
         }
+        existing = store.localSeasonSummary
+        if accounts.isConfigured { start = .account }
     }
+
+    /// Resuming only makes sense when the device bucket has records and the same person
+    /// is setting up again; a new name starts fresh and the old records go to recovery.
+    private var sameOwner: Bool {
+        guard let owner = existing.owner else { return false }
+        return owner.caseInsensitiveCompare(name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+    }
+    private var resuming: Bool { start == .clean && !existing.isEmpty && resumeLocal }
 
     private func go(_ next: Int) { step = max(1, min(6, next)) }
 
     private func finish() {
         guard let profile else { go(2); return }
-        store.startLocalSeason(profile)
+        if let createdAccountID {
+            do { try sync.enter(accountID: createdAccountID, device: profile) } catch { go(4) }
+        } else {
+            store.startLocalSeason(profile, fresh: !resuming)
+        }
+    }
+
+    private func createAccount() {
+        guard let profile, let h = AccountHandle.cleaned(handle) else {
+            accountError = "Use 3–30 letters, digits, dots, dashes or underscores for the handle."
+            return
+        }
+        accountBusy = true
+        accountError = nil
+        Task {
+            let result = await accounts.createAccount(handle: h, password: password,
+                                                      season: AccountSeasonPayload(profile: AccountSeasonProfile(device: profile)))
+            accountBusy = false
+            if accounts.isSignedIn, let session = accounts.activeSession {
+                createdAccountID = session.accountID
+                password = ""
+                go(5)
+            } else {
+                accountError = AccountHandle.message(result.message)
+            }
+        }
     }
 
     private func restore(_ result: Result<URL, Error>) {
@@ -251,9 +308,30 @@ struct AuthView: View {
         OnboardingHeading(lead: "How should the season", em: "start?")
         OnboardingSub(text: "Pick one. Signing out from Settings brings you back here.")
         VStack(spacing: 12) {
-            startOption(.clean, title: Text("Start clean").font(.serif(26)).foregroundColor(settings.ink),
-                        desc: "An empty season. Your passport opens \(homeClub.map { "at " + ClubDirectory.shortName($0.name) + " " } ?? "")and fills in with every game you log.") {
-                startDots
+            if accounts.isConfigured {
+                if let createdAccountID {
+                    startOption(.account, title: Text("Account ready").font(.serif(26)).foregroundColor(settings.ink),
+                                desc: "Signed in as @\(accounts.savedHandle ?? createdAccountID). Your season starts empty and backs up as you log.") { startDots }
+                } else {
+                    startOption(.account, title: Text("Start with an account").font(.serif(26)).foregroundColor(settings.ink),
+                                desc: "Your season lives on this phone and backs up to your account, so it follows you to a new phone. A handle and a password. No email.") {
+                        if start == .account {
+                            AccountCredentialFields(handle: $handle, password: $password, isNew: true).padding(.top, 8)
+                            if let accountError {
+                                Text(accountError).font(.grotesk(13, .semibold)).foregroundStyle(settings.houseRed)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityIdentifier("curlplan.onboarding.account.error")
+                            }
+                        }
+                        startDots
+                    }
+                }
+            }
+            startOption(.clean, title: Text(accounts.isConfigured ? "This phone only" : "Start clean").font(.serif(26)).foregroundColor(settings.ink),
+                        desc: existing.isEmpty
+                            ? "No account. An empty season that stays on this phone\(homeClub.map { ", opening at " + ClubDirectory.shortName($0.name) } ?? ""). Back it up from Settings."
+                            : "No account. The season stays on this phone. Back it up from Settings.") {
+                if existing.isEmpty { startDots } else if start == .clean { resumeChoice }
             }
             startOption(.demo, title: (Text("Try the demo").font(.serif(26)).foregroundColor(settings.ink)),
                         badge: "DEMO",
@@ -262,6 +340,38 @@ struct AuthView: View {
                         desc: "Bring back a CurlPlan iOS backup (.json). It gets checked first, and a file that fails the check is turned away.") { EmptyView() }
         }
         .padding(.top, 22)
+    }
+
+    /// The device bucket already has a season: say whose and how much, and let the
+    /// person choose. Starting fresh keeps a recovery copy in Backup and restore.
+    @ViewBuilder private var resumeChoice: some View {
+        let who = existing.owner.map { $0 + "'s" } ?? "A"
+        let counts = "\(existing.clubs) \(existing.clubs == 1 ? "CLUB" : "CLUBS") · \(existing.games) \(existing.games == 1 ? "GAME" : "GAMES")"
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(who) season is already on this phone · \(counts)")
+                .font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            choiceRow("Pick up that season", on: resumeLocal, id: "resume") { resumeLocal = true }
+            choiceRow("Start fresh · the old records move to Backup and restore", on: !resumeLocal, id: "fresh") { resumeLocal = false }
+        }
+        .padding(.top, 8)
+        .onAppear { resumeLocal = sameOwner }
+    }
+
+    private func choiceRow(_ title: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 10) {
+                OnboardingRadio(on: on).scaleEffect(0.8)
+                Text(title).font(.grotesk(13, .semibold)).foregroundStyle(settings.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityIdentifier("curlplan.onboarding.local.\(id)")
     }
 
     private var startDots: some View {
@@ -280,42 +390,60 @@ struct AuthView: View {
     private func startOption<Extra: View>(_ mode: StartMode, title: Text, badge: String? = nil, desc: String,
                                           @ViewBuilder extra: () -> Extra) -> some View {
         let on = start == mode
-        return Button { start = mode } label: {
-            HStack(alignment: .top, spacing: 14) {
-                OnboardingRadio(on: on).padding(.top, 4)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        title
-                        if let badge {
-                            Text(badge).font(.mono(9, .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 6).padding(.vertical, 4)
-                                .background(settings.houseBlue, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        // The card header is the choice; anything under it (fields, sub-choices) stays
+        // interactive on its own, outside the button.
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { start = mode } label: {
+                HStack(alignment: .top, spacing: 14) {
+                    OnboardingRadio(on: on).padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
+                            title
+                            if let badge {
+                                Text(badge).font(.mono(9, .semibold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 6).padding(.vertical, 4)
+                                    .background(settings.houseBlue, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            }
                         }
+                        Text(LocalizedStringKey(desc)).font(.grotesk(14)).foregroundStyle(settings.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(LocalizedStringKey(desc)).font(.grotesk(14)).foregroundStyle(settings.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    extra()
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .contentShape(Rectangle())
             }
-            .padding(18)
-            .background(settings.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(on ? settings.accent : settings.line, lineWidth: on ? 2 : 1.5))
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+            .accessibilityIdentifier("curlplan.onboarding.start.\(mode.rawValue)")
+            VStack(alignment: .leading, spacing: 0) { extra() }
+                .padding(.leading, 36)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(on ? [.isSelected] : [])
-        .accessibilityIdentifier("curlplan.onboarding.start.\(mode.rawValue)")
+        .padding(18)
+        .background(settings.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .strokeBorder(on ? settings.accent : settings.line, lineWidth: on ? 2 : 1.5))
     }
 
     @ViewBuilder private var startFoot: some View {
         VStack(spacing: 3) {
-            Text("KEPT ON THIS DEVICE FOR NOW").font(.mono(10, .medium)).foregroundStyle(settings.muted)
-            Text("No credentials are collected or transmitted.").font(.grotesk(11, .medium)).foregroundStyle(settings.muted)
+            Text(start == .account ? "ON THIS PHONE · BACKED UP TO YOUR ACCOUNT" : "KEPT ON THIS DEVICE")
+                .font(.mono(10, .medium)).foregroundStyle(settings.muted)
+            Text(start == .account ? "Handle and password only. No email, no contacts."
+                 : "Nothing leaves this phone.").font(.grotesk(11, .medium)).foregroundStyle(settings.muted)
         }
         .multilineTextAlignment(.center)
         switch start {
+        case .account:
+            if createdAccountID != nil {
+                OnboardingCTA(title: "Continue") { go(5) }
+            } else {
+                OnboardingCTA(title: accountBusy ? "Creating account…" : "Create account",
+                              disabled: accountBusy || AccountHandle.cleaned(handle) == nil || password.count < PasswordHasher.minimumLength) {
+                    createAccount()
+                }
+                .accessibilityIdentifier("curlplan.onboarding.account.create")
+            }
         case .demo:
             OnboardingCTA(title: "Open the demo") { store.exploreDemo() }
                 .accessibilityIdentifier("curlplan.onboarding.demo")
@@ -426,7 +554,9 @@ private struct OnboardingWelcome: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var store: Store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let canSignIn: Bool
     let onStart: () -> Void
+    let onSignIn: () -> Void
     let onRestore: () -> Void
     @State private var glide = false
 
@@ -457,12 +587,16 @@ private struct OnboardingWelcome: View {
                     VStack(spacing: 8) {
                         OnboardingCTA(title: "Start my season", action: onStart)
                             .accessibilityIdentifier("curlplan.onboarding.start")
+                        if canSignIn {
+                            OnboardingLink(title: "I have an account · Sign in", color: .white, action: onSignIn)
+                                .accessibilityIdentifier("curlplan.onboarding.signin")
+                        }
                         HStack(spacing: 0) {
                             OnboardingLink(title: "Restore a season file", color: .white.opacity(0.88), action: onRestore)
                             OnboardingLink(title: "Explore the demo", color: .white.opacity(0.88)) { store.exploreDemo() }
                                 .accessibilityIdentifier("curlplan.demo.enter")
                         }
-                        Text("SAVED ON THIS DEVICE · NO ACCOUNT NEEDED")
+                        Text(canSignIn ? "SAVED ON THIS PHONE · ACCOUNT OPTIONAL" : "SAVED ON THIS DEVICE · NO ACCOUNT NEEDED")
                             .font(.mono(10, .medium)).tracking(1.6).foregroundStyle(.white.opacity(0.7))
                             .multilineTextAlignment(.center)
                         Link("Classic calendar & game planner ›",
@@ -552,6 +686,9 @@ private struct OnboardingDone: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let club: DirectoryClub?
     let role: String
+    let clubs: Int
+    let games: Int
+    let synced: Bool
     let onFinish: () -> Void
     @State private var ripple = false
 
@@ -565,13 +702,13 @@ private struct OnboardingDone: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     OnboardingHeading(lead: "Right on the", em: "button.", size: 44)
-                    OnboardingSub(text: "\(club == nil ? "Season ready." : "Home ice set, season ready.") Every club you log from here gets a stamp of its own.")
+                    OnboardingSub(text: "\(club == nil ? "Season ready." : "Home ice set, season ready.") Every club you log from here gets a stamp of its own.\(synced ? " It backs up to your account as you go." : "")")
                     HStack(spacing: 0) {
-                        cell(value: "\(club == nil ? 0 : 1)", label: club == nil ? "CLUBS" : "CLUB")
+                        cell(value: "\(clubs)", label: clubs == 1 ? "CLUB" : "CLUBS")
                         Rectangle().fill(settings.line).frame(width: 1.5)
                         cell(value: role, label: "POSITION")
                         Rectangle().fill(settings.line).frame(width: 1.5)
-                        cell(value: "0", label: "GAMES YET", accent: true)
+                        cell(value: "\(games)", label: games == 0 ? "GAMES YET" : (games == 1 ? "GAME" : "GAMES"), accent: true)
                     }
                     .padding(.vertical, 14)
                     .background(settings.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))

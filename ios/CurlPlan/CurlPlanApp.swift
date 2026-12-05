@@ -7,12 +7,23 @@ import SwiftUI
 @main
 struct CurlPlanApp: App {
     @StateObject private var settings = AppSettings()
-    @StateObject private var store = Store()
+    @StateObject private var store: Store
     @StateObject private var router = Router()
+    @StateObject private var accounts: AccountRuntime
+    @StateObject private var sync: AccountSync
 
     init() {
         // Appearance proxies apply to bars created afterwards, so style before any view exists.
         TabBarStyle.apply()
+        // The season lives on this device; an account (when the build has a backend) backs
+        // it up and keeps a second device in step. The bearer session is kept in the Keychain.
+        let store = Store()
+        let accounts = AccountRuntime(vault: KeychainSessionVault())
+        let sync = AccountSync(store: store, runtime: accounts)
+        sync.start()
+        _store = StateObject(wrappedValue: store)
+        _accounts = StateObject(wrappedValue: accounts)
+        _sync = StateObject(wrappedValue: sync)
     }
 
     @ViewBuilder private var content: some View {
@@ -52,6 +63,8 @@ struct CurlPlanApp: App {
                 .environmentObject(settings)
                 .environmentObject(store)
                 .environmentObject(router)
+                .environmentObject(accounts)
+                .environmentObject(sync)
                 .tint(settings.accent)
                 .preferredColorScheme(settings.isArena ? .dark : .light)
         }

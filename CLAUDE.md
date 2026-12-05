@@ -39,11 +39,17 @@ Two coexisting apps in one repo:
   `allPosts` derive seed + store). Posts stamp `author:"me"` + `at:Date.now()`; the store
   is rehydrated (`refreshStore()`) on every auth change. Real accounts derive Passport
   telemetry live from their own store (`derivedStats()`); demo stats stay with the demo.
-- Public auth is deliberately demo-only: `curlplan-hifi-auth-v1` stores only a
-  demo session and migrates away any legacy local password records. The live
-  preview does not collect email or password. Real accounts must use the Clerk +
-  D1 backend and prove create, restore, delete, and cross-device isolation before
-  the UI exposes account actions.
+- Web auth is still demo-only: `curlplan-hifi-auth-v1` stores only a demo session
+  and migrates away any legacy local password records. The web preview does not
+  collect email or password.
+- iOS accounts (decided 2026-12-05, Dave): local-first. The season always lives on
+  the device; an optional account (handle + password, never email) backs it up and
+  syncs it through `services/account-backend` (dev host `dominic` on the tailnet,
+  `CurlPlanAccountBackendURL` in Info.plist; `CURLPLAN_ACCOUNT_BACKEND_URL=off`
+  disables it). The bearer session is kept in the Keychain. `AccountSync`
+  (`SeasonSync.swift`) merges three ways (`SeasonMerge`: last-synced base, device,
+  server) and writes with the server's version check. This replaces the earlier
+  "Clerk + D1 first" gate for iOS; swap the backend later without touching views.
 - Service worker (`sw.js`, cache `curlplan-hifi-v2`): network-first navigations, purges legacy caches
 - Inline SVG favicon (house ring); seed data drives all screens
 - XSS safety via `esc()` on all rendered content

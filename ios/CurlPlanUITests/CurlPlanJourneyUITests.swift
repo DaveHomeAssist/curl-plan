@@ -1642,6 +1642,10 @@ final class CurlPlanJourneyUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["curlplan.onboarding.start.clean"].waitForExistence(timeout: 5))
         capture("onboarding-4-start")
+        // Builds with an account backend default to "Start with an account"; this journey
+        // keeps the season on the phone, so pick that explicitly.
+        tapAfterScrolling(app.buttons["curlplan.onboarding.start.clean"], name: "This phone only")
+        XCTAssertEqual(app.secureTextFields.count, 0, "The device-only path never asks for a password")
         tapAfterScrolling(app.buttons["Continue"], name: "Continue from start mode")
 
         XCTAssertTrue(app.buttons["Looks good"].waitForExistence(timeout: 5))
@@ -1686,6 +1690,21 @@ final class CurlPlanJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["curlplan.map.open"].waitForExistence(timeout: 5))
         app.buttons["curlplan.map.open"].tap()
         XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 10), "Open club leaves the map for the club page")
+
+        // Any club in the directory is reachable, not only home ice: Find a club → search → club page.
+        app.buttons["curlplan.detail.back"].firstMatch.tap()
+        let find = app.buttons["curlplan.passport.findclub"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5))
+        tapAfterScrolling(find, name: "Find a club")
+        let mapSearch = app.textFields["curlplan.map.search"]
+        XCTAssertTrue(mapSearch.waitForExistence(timeout: 10))
+        mapSearch.tap()
+        mapSearch.typeText("duluth")
+        let duluth = app.buttons["curlplan.map.directory.duluth-curling-club"]
+        XCTAssertTrue(duluth.waitForExistence(timeout: 5), "Map search falls through to the club directory")
+        capture("season-map-directory-search")
+        duluth.tap()
+        XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 10), "A directory club opens its club page")
     }
 
     private func openTab(_ id: String, title: String) {

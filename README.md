@@ -31,9 +31,12 @@ A single HTML file today, web fonts only — with a build step, dependencies, an
 ### Account status
 
 The public web build is a credential-free product preview. It opens a demo
-season and stores demo changes in the current browser only. Account creation,
-cloud sync, recovery, and cross-device restore stay unavailable until the Clerk
-and D1 backend is configured and verified end to end.
+season and stores demo changes in the current browser only.
+
+The iOS app is local-first: the season lives on the phone and works offline. An
+optional account (a handle and a password, no email) backs the season up and keeps
+other devices in step through `services/account-backend`. A season started on the
+phone alone can be saved to an account later from Settings.
 
 ### Quick start
 

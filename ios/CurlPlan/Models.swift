@@ -383,7 +383,7 @@ struct Account: Identifiable, Codable, Hashable {
 }
 
 struct AuthState: Codable {
-    var session: String? = nil     // "demo", "local" (device profile) or a backend account ID; backend authentication is not persisted.
+    var session: String? = nil     // "demo", "local" (device profile) or a backend account ID; an account reopens only from the Keychain session (AccountSync.start).
     var profile: DeviceProfile? = nil
 }
 
@@ -520,9 +520,12 @@ final class Store: ObservableObject {
     // MARK: Baselines (immutable seed) + derived collections
 
     var stops: [Stop] { Seed.stops }
-    var curlers: [Curler] { state.addedCurlers + Seed.curlers }
-    var spiels: [Spiel] { state.addedSpiels + Seed.spiels }
-    var allPosts: [Post] { state.posts + Seed.feed }
+    /// The sample people, events and feed belong to the demo only. A real season
+    /// (on this device or in an account) starts with nothing but the user's own records.
+    var isDemo: Bool { auth.session == "demo" }
+    var curlers: [Curler] { state.addedCurlers + (isDemo ? Seed.curlers : []) }
+    var spiels: [Spiel] { state.addedSpiels + (isDemo ? Seed.spiels : []) }
+    var allPosts: [Post] { state.posts + (isDemo ? Seed.feed : []) }
 
     func curler(_ id: String) -> Curler? { curlers.first { $0.id == id } }
     /// Seeded sample stops first, then any club in the directory.
@@ -531,7 +534,7 @@ final class Store: ObservableObject {
     }
     func spiel(_ id: String) -> Spiel? { spiels.first { $0.id == id } }
 
-    var recentStops: [Stop] { Seed.recentStopIDs.compactMap { stop($0) } }
+    var recentStops: [Stop] { isDemo ? Seed.recentStopIDs.compactMap { stop($0) } : [] }
 
     /// Demo map pins that represent completed stops. The `here` seed entry is
     /// an explicit sample-location cue, so it must not inflate logged totals.
@@ -550,6 +553,11 @@ final class Store: ObservableObject {
         }
         return backendIdentity?.id == auth.session ? backendIdentity : nil
     }
+    /// The signed-in account whose season this device is showing, if any.
+    var backendAccountID: String? {
+        guard let id = backendIdentity?.id, id == auth.session else { return nil }
+        return id
+    }
     var isSignedIn: Bool { currentUser() != nil }
     var isRealAccount: Bool { currentUser().map { !$0.isDemo } ?? false }
     /// The season lives only on this device (onboarding profile), not in an account.
@@ -561,16 +569,56 @@ final class Store: ObservableObject {
         let initials = Store.initials(account.name)
         return MeInfo(name: account.name, initials: initials == "··" ? "ME" : initials, role: account.role,
                       club: account.club, prov: account.prov,
-                      season: isLocalSeason ? "Season \(Store.seasonLabel()) · on this device" : "Your season",
+                      season: isLocalSeason ? "Season \(Store.seasonLabel()) · on this device"
+                          : "Season \(Store.seasonLabel()) · synced to your account",
                       stats: derivedStats())
     }
 
-    /// Finish onboarding: the profile stays on this device and opens its own season bucket.
-    func startLocalSeason(_ profile: DeviceProfile) {
+    /// What the device-only season bucket already holds, so onboarding can offer to
+    /// resume it instead of silently reopening someone else's records.
+    struct SeasonSummary: Equatable {
+        var owner: String?
+        var clubs: Int
+        var games: Int
+        var records: Int
+        var isEmpty: Bool { records == 0 }
+    }
+
+    static func summary(of s: AppState) -> (clubs: Int, games: Int, records: Int) {
+        let clubs = s.visits.filter { !$0.value.isEmpty }.count
+        let games = s.posts.filter { $0.kind == .result }.count
+        let records = s.visits.values.reduce(0) { $0 + $1.count } + s.posts.count
+            + s.reviews.values.reduce(0) { $0 + $1.count } + s.iceReads.values.reduce(0) { $0 + $1.count }
+            + s.threads.values.reduce(0) { $0 + $1.count } + s.addedCurlers.count + s.addedSpiels.count
+        return (clubs, games, records)
+    }
+
+    var localSeasonSummary: SeasonSummary {
+        let s = Store.loadState(key: "cp.state.v2:" + Store.localSession)
+        let n = Store.summary(of: s)
+        return SeasonSummary(owner: auth.profile?.name, clubs: n.clubs, games: n.games, records: n.records)
+    }
+
+    /// Finish onboarding without an account: the profile stays on this device and opens
+    /// the device season bucket. `fresh` sets the records already in that bucket aside as a
+    /// recovery copy (Settings → Backup and restore) and starts empty.
+    func startLocalSeason(_ profile: DeviceProfile, fresh: Bool = true) {
         guard let clean = profile.cleaned else { return }
         backendIdentity = nil
+        if fresh { archiveAndClear(bucket: Store.localSession) }
         auth.profile = clean
         setSession(Store.localSession)
+    }
+
+    /// Moves a non-empty bucket to its recovery slot and empties it.
+    private func archiveAndClear(bucket: String) {
+        let key = "cp.state.v2:" + bucket
+        let old = Store.loadState(key: key)
+        guard old != AppState() else { return }
+        if let data = try? JSONEncoder().encode(LocalBackup(account: bucket, state: old)) {
+            Store.defaults.set(data, forKey: key + ":beforeRestore")
+        }
+        Store.defaults.removeObject(forKey: key)
     }
 
     /// Onboarding restore: the backup names its session (demo or this device's
@@ -607,8 +655,7 @@ final class Store: ObservableObject {
 
     /// The club the passport is anchored to: your directory home ice, or the demo's.
     func homeStop() -> Stop? {
-        if isLocalSeason { return ClubDirectory.club(auth.profile?.clubId).map(ClubDirectory.stop) }
-        if isRealAccount { return nil }
+        if isRealAccount { return ClubDirectory.club(auth.profile?.clubId).map(ClubDirectory.stop) }
         let home = ClubDirectory.shortName(Seed.me.club)
         return stops.first { ClubDirectory.shortName($0.club) == home }
     }
@@ -1127,6 +1174,58 @@ final class Store: ObservableObject {
     func signOut() {
         backendIdentity = nil
         setSession(nil)
+    }
+
+    /// Enter an authenticated account with the onboarding profile that goes with it.
+    /// The account's cached season (if this device has one) opens as it was left.
+    func enterBackendAccount(accountID: String, device: DeviceProfile) throws {
+        guard let clean = device.cleaned else { throw BackupError.invalid }
+        try enterBackendAccount(accountID: accountID, profile: AccountSeasonProfile(device: clean))
+        auth.profile = clean
+        backendIdentity = Account(id: accountID, name: clean.name,
+                                  club: ClubDirectory.club(clean.clubId)?.name ?? "No home club yet",
+                                  role: clean.role,
+                                  prov: ClubDirectory.club(clean.clubId).map { ClubDirectory.stateAbbr($0.state) } ?? "")
+    }
+
+    /// The account season document body for the current session.
+    func seasonPayload() -> AccountSeasonPayload {
+        let profile = auth.profile.map(AccountSeasonProfile.init(device:))
+            ?? .blank(name: me.name, homeClub: me.club, province: me.prov)
+        return AccountSeasonPayload(profile: profile, state: state)
+    }
+
+    /// Sync writes the merged season back. Only for the account that is still open.
+    func applySyncedState(_ next: AppState, accountID: String) {
+        guard backendAccountID == accountID, next != state else { return }
+        state = next
+    }
+
+    /// "Save this season to an account": the device-only season becomes the account's
+    /// season. A recovery copy of the device bucket is kept, then the bucket is emptied so
+    /// the next person to set up a device season does not inherit it.
+    func moveLocalSeason(toAccount accountID: String) throws {
+        guard isLocalSeason, let profile = auth.profile else { throw BackupError.invalid }
+        let records = state
+        try enterBackendAccount(accountID: accountID, device: profile)
+        if state == AppState() { state = records }
+        archiveAndClear(bucket: Store.localSession)
+    }
+
+    /// After an account is deleted its records carry on as the device-only season.
+    func replaceDeviceSeason(_ records: AppState) {
+        guard isLocalSeason else { return }
+        state = records
+    }
+
+    /// Sign-out on a shared device: drop the cached copy of an account season once
+    /// the server has every change. Unsynced records stay so nothing is lost.
+    func forgetAccountCache(_ accountID: String) {
+        guard backendAccountID != accountID else { return }
+        Store.defaults.removeObject(forKey: "cp.state.v2:" + accountID)
+        // The profile was the account holder's; with no device-only season to own it,
+        // the next person's onboarding should not open with their name and club.
+        if auth.session == nil, localSeasonSummary.isEmpty { auth.profile = nil }
     }
 
     /// Call only after backend authentication; entering an account never copies

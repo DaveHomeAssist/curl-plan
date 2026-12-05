@@ -51,23 +51,29 @@ struct SeasonMapView: View {
         let stops = list
         ZStack {
             map(stops)
+            let searching = !directoryMatches(stops).isEmpty
             VStack(spacing: 0) {
                 topBar
-                chips
+                if searching { directoryResults(stops) } else { chips }
                 Spacer(minLength: 0)
-                HStack(alignment: .bottom) {
-                    Spacer()
-                    controls(stops)
-                }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 12)
-                if let id = selected, let st = stops.first(where: { $0.id == id }) {
-                    stopSheet(st, stops)
-                } else {
-                    summarySheet(stops)
+                // While directory results are up, they get the room; the sheet comes back
+                // when the search is cleared.
+                if !searching {
+                    HStack(alignment: .bottom) {
+                        Spacer()
+                        controls(stops)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 12)
+                    if let id = selected, let st = stops.first(where: { $0.id == id }) {
+                        stopSheet(st, stops)
+                    } else {
+                        summarySheet(stops)
+                    }
                 }
             }
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(settings.screen.ignoresSafeArea())
         .onAppear { camera = fit(stops) }
         .onChange(of: filter) { _, _ in deselectHidden(stops) }
@@ -211,12 +217,22 @@ struct SeasonMapView: View {
             .accessibilityIdentifier("curlplan.map.close")
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").foregroundStyle(settings.muted).accessibilityHidden(true)
-                TextField("Search clubs & cities", text: $query)
+                TextField("Search \(ClubDirectory.all.count) clubs & cities", text: $query)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .font(.grotesk(14, .medium))
                     .foregroundStyle(settings.ink)
                     .accessibilityLabel("Search clubs and cities")
+                    .accessibilityIdentifier("curlplan.map.search")
+                    .submitLabel(.search)
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(settings.muted)
+                            .frame(width: 32, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
             }
             .padding(.horizontal, 13)
             .frame(minHeight: 44)
@@ -225,6 +241,59 @@ struct SeasonMapView: View {
         }
         .padding(.horizontal, 18)
         .padding(.top, 6)
+    }
+
+    /// Clubs in the directory that match the search and are not already on the map.
+    /// Any club can be opened from here, not only the ones in your season.
+    private func directoryMatches(_ stops: [Stop]) -> [DirectoryClub] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        let onMap = Set(stops.map(\.id))
+        return ClubDirectory.search(query).filter { !onMap.contains($0.id) }
+    }
+
+    private func directoryResults(_ stops: [Stop]) -> some View {
+        let matches = directoryMatches(stops)
+        let onMap = stops.filter(visible).count
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("CLUB DIRECTORY · \(matches.count) \(matches.count == 1 ? "MATCH" : "MATCHES")"
+                 + (onMap > 0 ? " · \(onMap) ON YOUR MAP" : ""))
+                .font(.mono(10, .medium)).tracking(0.8).foregroundStyle(settings.muted)
+                .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(matches.prefix(25)) { club in
+                        Button { onOpenClub(club.id) } label: {
+                            HStack(spacing: 12) {
+                                HouseRing(size: 20)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(club.name).font(.grotesk(14, .bold)).foregroundStyle(settings.ink)
+                                        .multilineTextAlignment(.leading)
+                                    Text("\(club.city), \(ClubDirectory.stateAbbr(club.state))"
+                                         + (club.sheets > 0 ? " · \(club.sheets) sheets" : ""))
+                                        .font(.mono(11, .medium)).foregroundStyle(settings.muted)
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(settings.muted)
+                            }
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 52)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Opens the club page")
+                        .accessibilityIdentifier("curlplan.map.directory.\(club.id)")
+                        Rectangle().fill(settings.line).frame(height: 1).padding(.leading, 46)
+                    }
+                }
+            }
+            .frame(height: min(CGFloat(min(matches.count, 25)) * 53, 371))
+        }
+        .background(settings.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.2), radius: 12, y: 6)
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
     }
 
     private var chips: some View {

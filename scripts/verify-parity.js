@@ -36,7 +36,11 @@ const CAPABILITIES = [
   { name: "Following / Discover filter",       web: ["lockerTab", 'data-action="locker-tab"'], ios: ["lockerTab", "enum LockerTab"] },
   { name: "Onboarding (device-only profile)",  web: ["function obWelcome(", "function obHome(", "function obStart(", "function obLook(", "function obDone(", "function cleanProfile("],
     ios: ["OnboardingWelcome", "OnboardingDone", "func startLocalSeason(", "struct DeviceProfile", "func restoreOnboardingBackup("],
-    webAbsent: ['type="password"', 'type="email"'], iosAbsent: ["SecureField("] },
+    // Onboarding never asks for an email. iOS accounts (2026-12-05) take a handle and a
+    // password only; the web preview stays credential-free until it gets the same sync.
+    webAbsent: ['type="password"', 'type="email"'], iosAbsent: [".emailAddress", "keyboardType(.email"] },
+  { name: "iOS accounts (handle + password, local-first sync)", web: [],
+    ios: ["final class AccountSync", "enum SeasonMerge", "final class KeychainSessionVault", "struct AccountCredentialSheet", "func moveLocalSeason("] },
   { name: "Generated club directory",         web: ["var CLUB_DIRECTORY", "function searchClubs("], ios: ["static let directory: [DirectoryClub]", "static func search("] },
   { name: "Season map (filters, route, stop sheet)", web: ["function viewMap(", "function mapStopVisible(", "function mapRouteSVG(", "function mapStopSheet(", "function mapStops("],
     ios: ["struct SeasonMapView", "enum Filter", "enum RouteMode", "func stopSheet(", "func mapStops("] },

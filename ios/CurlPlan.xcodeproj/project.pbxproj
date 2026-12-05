@@ -11,32 +11,34 @@
 		00000000000000000000001E /* AccountHTTPBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* AccountHTTPBackend.swift */; };
 		000000000000000000000020 /* AccountRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001F /* AccountRuntime.swift */; };
 		000000000000000000000022 /* AccountSocialContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* AccountSocialContracts.swift */; };
-		000000000000000000000024 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* AuthView.swift */; };
-		000000000000000000000026 /* Clubs.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000025 /* Clubs.generated.swift */; };
-		000000000000000000000028 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000027 /* Components.swift */; };
-		00000000000000000000002A /* ComposeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000029 /* ComposeSheet.swift */; };
-		00000000000000000000002C /* CurlPlanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* CurlPlanApp.swift */; };
-		00000000000000000000002E /* CurlerProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002D /* CurlerProfileView.swift */; };
-		000000000000000000000030 /* LockerRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* LockerRoomView.swift */; };
-		000000000000000000000032 /* Merge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000031 /* Merge.swift */; };
-		000000000000000000000034 /* MessageThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000033 /* MessageThreadView.swift */; };
-		000000000000000000000036 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000035 /* Models.swift */; };
-		000000000000000000000038 /* PassportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000037 /* PassportView.swift */; };
-		00000000000000000000003A /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000039 /* RootView.swift */; };
-		00000000000000000000003C /* RosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003B /* RosterView.swift */; };
-		00000000000000000000003E /* SeasonMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003D /* SeasonMapView.swift */; };
-		000000000000000000000040 /* Seed.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003F /* Seed.generated.swift */; };
-		000000000000000000000042 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000041 /* SettingsSheet.swift */; };
-		000000000000000000000044 /* SpielsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* SpielsView.swift */; };
-		000000000000000000000046 /* StopDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* StopDetailView.swift */; };
-		000000000000000000000048 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000047 /* Theme.swift */; };
-		00000000000000000000005F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005E /* Assets.xcassets */; };
-		000000000000000000000061 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000060 /* PrivacyInfo.xcprivacy */; };
-		00000000000000000000004A /* MergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* MergeTests.swift */; };
-		00000000000000000000004C /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004B /* StoreTests.swift */; };
-		000000000000000000000059 /* CurlPlanAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000058 /* CurlPlanAccessibilityUITests.swift */; };
-		00000000000000000000005B /* CurlPlanJourneyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005A /* CurlPlanJourneyUITests.swift */; };
-		00000000000000000000005D /* CurlPlanScreenshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005C /* CurlPlanScreenshotUITests.swift */; };
+		000000000000000000000024 /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* AccountViews.swift */; };
+		000000000000000000000026 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000025 /* AuthView.swift */; };
+		000000000000000000000028 /* Clubs.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000027 /* Clubs.generated.swift */; };
+		00000000000000000000002A /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000029 /* Components.swift */; };
+		00000000000000000000002C /* ComposeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* ComposeSheet.swift */; };
+		00000000000000000000002E /* CurlPlanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002D /* CurlPlanApp.swift */; };
+		000000000000000000000030 /* CurlerProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* CurlerProfileView.swift */; };
+		000000000000000000000032 /* LockerRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000031 /* LockerRoomView.swift */; };
+		000000000000000000000034 /* Merge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000033 /* Merge.swift */; };
+		000000000000000000000036 /* MessageThreadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000035 /* MessageThreadView.swift */; };
+		000000000000000000000038 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000037 /* Models.swift */; };
+		00000000000000000000003A /* PassportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000039 /* PassportView.swift */; };
+		00000000000000000000003C /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003B /* RootView.swift */; };
+		00000000000000000000003E /* RosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003D /* RosterView.swift */; };
+		000000000000000000000040 /* SeasonMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003F /* SeasonMapView.swift */; };
+		000000000000000000000042 /* SeasonSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000041 /* SeasonSync.swift */; };
+		000000000000000000000044 /* Seed.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* Seed.generated.swift */; };
+		000000000000000000000046 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* SettingsSheet.swift */; };
+		000000000000000000000048 /* SpielsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000047 /* SpielsView.swift */; };
+		00000000000000000000004A /* StopDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* StopDetailView.swift */; };
+		00000000000000000000004C /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004B /* Theme.swift */; };
+		000000000000000000000063 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000062 /* Assets.xcassets */; };
+		000000000000000000000065 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000064 /* PrivacyInfo.xcprivacy */; };
+		00000000000000000000004E /* MergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004D /* MergeTests.swift */; };
+		000000000000000000000050 /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004F /* StoreTests.swift */; };
+		00000000000000000000005D /* CurlPlanAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005C /* CurlPlanAccessibilityUITests.swift */; };
+		00000000000000000000005F /* CurlPlanJourneyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005E /* CurlPlanJourneyUITests.swift */; };
+		000000000000000000000061 /* CurlPlanScreenshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000060 /* CurlPlanScreenshotUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,7 +60,7 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXContainerItemProxy section */
-		000000000000000000000057 /* PBXContainerItemProxy */ = {
+		00000000000000000000005B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 000000000000000000000001 /* Project object */;
 			proxyType = 1;
@@ -68,10 +70,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
-		000000000000000000000056 /* PBXTargetDependency */ = {
+		00000000000000000000005A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 000000000000000000000002 /* CurlPlan */;
-			targetProxy = 000000000000000000000057 /* PBXContainerItemProxy */;
+			targetProxy = 00000000000000000000005B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -81,34 +83,36 @@
 		00000000000000000000001D /* AccountHTTPBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccountHTTPBackend.swift"; sourceTree = "<group>"; };
 		00000000000000000000001F /* AccountRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccountRuntime.swift"; sourceTree = "<group>"; };
 		000000000000000000000021 /* AccountSocialContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccountSocialContracts.swift"; sourceTree = "<group>"; };
-		000000000000000000000023 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthView.swift"; sourceTree = "<group>"; };
-		000000000000000000000025 /* Clubs.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Clubs.generated.swift"; sourceTree = "<group>"; };
-		000000000000000000000027 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
-		000000000000000000000029 /* ComposeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ComposeSheet.swift"; sourceTree = "<group>"; };
-		00000000000000000000002B /* CurlPlanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanApp.swift"; sourceTree = "<group>"; };
-		00000000000000000000002D /* CurlerProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlerProfileView.swift"; sourceTree = "<group>"; };
-		00000000000000000000002F /* LockerRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LockerRoomView.swift"; sourceTree = "<group>"; };
-		000000000000000000000031 /* Merge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Merge.swift"; sourceTree = "<group>"; };
-		000000000000000000000033 /* MessageThreadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MessageThreadView.swift"; sourceTree = "<group>"; };
-		000000000000000000000035 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models.swift"; sourceTree = "<group>"; };
-		000000000000000000000037 /* PassportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PassportView.swift"; sourceTree = "<group>"; };
-		000000000000000000000039 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
-		00000000000000000000003B /* RosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RosterView.swift"; sourceTree = "<group>"; };
-		00000000000000000000003D /* SeasonMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SeasonMapView.swift"; sourceTree = "<group>"; };
-		00000000000000000000003F /* Seed.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Seed.generated.swift"; sourceTree = "<group>"; };
-		000000000000000000000041 /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsSheet.swift"; sourceTree = "<group>"; };
-		000000000000000000000043 /* SpielsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpielsView.swift"; sourceTree = "<group>"; };
-		000000000000000000000045 /* StopDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StopDetailView.swift"; sourceTree = "<group>"; };
-		000000000000000000000047 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
-		00000000000000000000005E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
-		000000000000000000000060 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
-		000000000000000000000049 /* MergeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MergeTests.swift"; sourceTree = "<group>"; };
-		00000000000000000000004B /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StoreTests.swift"; sourceTree = "<group>"; };
+		000000000000000000000023 /* AccountViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccountViews.swift"; sourceTree = "<group>"; };
+		000000000000000000000025 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthView.swift"; sourceTree = "<group>"; };
+		000000000000000000000027 /* Clubs.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Clubs.generated.swift"; sourceTree = "<group>"; };
+		000000000000000000000029 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
+		00000000000000000000002B /* ComposeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ComposeSheet.swift"; sourceTree = "<group>"; };
+		00000000000000000000002D /* CurlPlanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanApp.swift"; sourceTree = "<group>"; };
+		00000000000000000000002F /* CurlerProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlerProfileView.swift"; sourceTree = "<group>"; };
+		000000000000000000000031 /* LockerRoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LockerRoomView.swift"; sourceTree = "<group>"; };
+		000000000000000000000033 /* Merge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Merge.swift"; sourceTree = "<group>"; };
+		000000000000000000000035 /* MessageThreadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MessageThreadView.swift"; sourceTree = "<group>"; };
+		000000000000000000000037 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models.swift"; sourceTree = "<group>"; };
+		000000000000000000000039 /* PassportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PassportView.swift"; sourceTree = "<group>"; };
+		00000000000000000000003B /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
+		00000000000000000000003D /* RosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RosterView.swift"; sourceTree = "<group>"; };
+		00000000000000000000003F /* SeasonMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SeasonMapView.swift"; sourceTree = "<group>"; };
+		000000000000000000000041 /* SeasonSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SeasonSync.swift"; sourceTree = "<group>"; };
+		000000000000000000000043 /* Seed.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Seed.generated.swift"; sourceTree = "<group>"; };
+		000000000000000000000045 /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsSheet.swift"; sourceTree = "<group>"; };
+		000000000000000000000047 /* SpielsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SpielsView.swift"; sourceTree = "<group>"; };
+		000000000000000000000049 /* StopDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StopDetailView.swift"; sourceTree = "<group>"; };
+		00000000000000000000004B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		000000000000000000000062 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		000000000000000000000064 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		00000000000000000000004D /* MergeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MergeTests.swift"; sourceTree = "<group>"; };
+		00000000000000000000004F /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StoreTests.swift"; sourceTree = "<group>"; };
 		000000000000000000000011 /* CurlPlanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CurlPlanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		000000000000000000000058 /* CurlPlanAccessibilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanAccessibilityUITests.swift"; sourceTree = "<group>"; };
-		00000000000000000000005A /* CurlPlanJourneyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanJourneyUITests.swift"; sourceTree = "<group>"; };
-		00000000000000000000005C /* CurlPlanScreenshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanScreenshotUITests.swift"; sourceTree = "<group>"; };
-		00000000000000000000004E /* CurlPlanUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CurlPlanUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000005C /* CurlPlanAccessibilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanAccessibilityUITests.swift"; sourceTree = "<group>"; };
+		00000000000000000000005E /* CurlPlanJourneyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanJourneyUITests.swift"; sourceTree = "<group>"; };
+		000000000000000000000060 /* CurlPlanScreenshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CurlPlanScreenshotUITests.swift"; sourceTree = "<group>"; };
+		000000000000000000000052 /* CurlPlanUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CurlPlanUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -127,7 +131,7 @@
 			children = (
 				000000000000000000000004 /* CurlPlan */,
 				000000000000000000000012 /* CurlPlanTests */,
-				00000000000000000000004F /* CurlPlanUITests */,
+				000000000000000000000053 /* CurlPlanUITests */,
 				000000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -139,27 +143,29 @@
 				00000000000000000000001D /* AccountHTTPBackend.swift */,
 				00000000000000000000001F /* AccountRuntime.swift */,
 				000000000000000000000021 /* AccountSocialContracts.swift */,
-				000000000000000000000023 /* AuthView.swift */,
-				000000000000000000000025 /* Clubs.generated.swift */,
-				000000000000000000000027 /* Components.swift */,
-				000000000000000000000029 /* ComposeSheet.swift */,
-				00000000000000000000002B /* CurlPlanApp.swift */,
-				00000000000000000000002D /* CurlerProfileView.swift */,
-				00000000000000000000002F /* LockerRoomView.swift */,
-				000000000000000000000031 /* Merge.swift */,
-				000000000000000000000033 /* MessageThreadView.swift */,
-				000000000000000000000035 /* Models.swift */,
-				000000000000000000000037 /* PassportView.swift */,
-				000000000000000000000039 /* RootView.swift */,
-				00000000000000000000003B /* RosterView.swift */,
-				00000000000000000000003D /* SeasonMapView.swift */,
-				00000000000000000000003F /* Seed.generated.swift */,
-				000000000000000000000041 /* SettingsSheet.swift */,
-				000000000000000000000043 /* SpielsView.swift */,
-				000000000000000000000045 /* StopDetailView.swift */,
-				000000000000000000000047 /* Theme.swift */,
-				00000000000000000000005E /* Assets.xcassets */,
-				000000000000000000000060 /* PrivacyInfo.xcprivacy */,
+				000000000000000000000023 /* AccountViews.swift */,
+				000000000000000000000025 /* AuthView.swift */,
+				000000000000000000000027 /* Clubs.generated.swift */,
+				000000000000000000000029 /* Components.swift */,
+				00000000000000000000002B /* ComposeSheet.swift */,
+				00000000000000000000002D /* CurlPlanApp.swift */,
+				00000000000000000000002F /* CurlerProfileView.swift */,
+				000000000000000000000031 /* LockerRoomView.swift */,
+				000000000000000000000033 /* Merge.swift */,
+				000000000000000000000035 /* MessageThreadView.swift */,
+				000000000000000000000037 /* Models.swift */,
+				000000000000000000000039 /* PassportView.swift */,
+				00000000000000000000003B /* RootView.swift */,
+				00000000000000000000003D /* RosterView.swift */,
+				00000000000000000000003F /* SeasonMapView.swift */,
+				000000000000000000000041 /* SeasonSync.swift */,
+				000000000000000000000043 /* Seed.generated.swift */,
+				000000000000000000000045 /* SettingsSheet.swift */,
+				000000000000000000000047 /* SpielsView.swift */,
+				000000000000000000000049 /* StopDetailView.swift */,
+				00000000000000000000004B /* Theme.swift */,
+				000000000000000000000062 /* Assets.xcassets */,
+				000000000000000000000064 /* PrivacyInfo.xcprivacy */,
 			);
 			path = CurlPlan;
 			sourceTree = "<group>";
@@ -167,18 +173,18 @@
 		000000000000000000000012 /* CurlPlanTests */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000049 /* MergeTests.swift */,
-				00000000000000000000004B /* StoreTests.swift */,
+				00000000000000000000004D /* MergeTests.swift */,
+				00000000000000000000004F /* StoreTests.swift */,
 			);
 			path = CurlPlanTests;
 			sourceTree = "<group>";
 		};
-		00000000000000000000004F /* CurlPlanUITests */ = {
+		000000000000000000000053 /* CurlPlanUITests */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000058 /* CurlPlanAccessibilityUITests.swift */,
-				00000000000000000000005A /* CurlPlanJourneyUITests.swift */,
-				00000000000000000000005C /* CurlPlanScreenshotUITests.swift */,
+				00000000000000000000005C /* CurlPlanAccessibilityUITests.swift */,
+				00000000000000000000005E /* CurlPlanJourneyUITests.swift */,
+				000000000000000000000060 /* CurlPlanScreenshotUITests.swift */,
 			);
 			path = CurlPlanUITests;
 			sourceTree = "<group>";
@@ -188,7 +194,7 @@
 			children = (
 				000000000000000000000006 /* CurlPlan.app */,
 				000000000000000000000011 /* CurlPlanTests.xctest */,
-				00000000000000000000004E /* CurlPlanUITests.xctest */,
+				000000000000000000000052 /* CurlPlanUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -231,22 +237,22 @@
 			productReference = 000000000000000000000011 /* CurlPlanTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		00000000000000000000004D /* CurlPlanUITests */ = {
+		000000000000000000000051 /* CurlPlanUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 000000000000000000000053 /* Build configuration list for PBXNativeTarget "CurlPlanUITests" */;
+			buildConfigurationList = 000000000000000000000057 /* Build configuration list for PBXNativeTarget "CurlPlanUITests" */;
 			buildPhases = (
-				000000000000000000000050 /* Sources */,
-				000000000000000000000051 /* Frameworks */,
-				000000000000000000000052 /* Resources */,
+				000000000000000000000054 /* Sources */,
+				000000000000000000000055 /* Frameworks */,
+				000000000000000000000056 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				000000000000000000000056 /* PBXTargetDependency */,
+				00000000000000000000005A /* PBXTargetDependency */,
 			);
 			name = CurlPlanUITests;
 			productName = CurlPlanUITests;
-			productReference = 00000000000000000000004E /* CurlPlanUITests.xctest */;
+			productReference = 000000000000000000000052 /* CurlPlanUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -266,7 +272,7 @@
 						CreatedOnToolsVersion = 15.4;
 						TestTargetID = 000000000000000000000002;
 					};
-					00000000000000000000004D = {
+					000000000000000000000051 = {
 						CreatedOnToolsVersion = 15.4;
 						TestTargetID = 000000000000000000000002;
 					};
@@ -287,7 +293,7 @@
 			targets = (
 				000000000000000000000002 /* CurlPlan */,
 				000000000000000000000010 /* CurlPlanTests */,
-				00000000000000000000004D /* CurlPlanUITests */,
+				000000000000000000000051 /* CurlPlanUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -297,8 +303,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				00000000000000000000005F /* Assets.xcassets in Resources */,
-				000000000000000000000061 /* PrivacyInfo.xcprivacy in Resources */,
+				000000000000000000000063 /* Assets.xcassets in Resources */,
+				000000000000000000000065 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -313,25 +319,27 @@
 				00000000000000000000001E /* AccountHTTPBackend.swift in Sources */,
 				000000000000000000000020 /* AccountRuntime.swift in Sources */,
 				000000000000000000000022 /* AccountSocialContracts.swift in Sources */,
-				000000000000000000000024 /* AuthView.swift in Sources */,
-				000000000000000000000026 /* Clubs.generated.swift in Sources */,
-				000000000000000000000028 /* Components.swift in Sources */,
-				00000000000000000000002A /* ComposeSheet.swift in Sources */,
-				00000000000000000000002C /* CurlPlanApp.swift in Sources */,
-				00000000000000000000002E /* CurlerProfileView.swift in Sources */,
-				000000000000000000000030 /* LockerRoomView.swift in Sources */,
-				000000000000000000000032 /* Merge.swift in Sources */,
-				000000000000000000000034 /* MessageThreadView.swift in Sources */,
-				000000000000000000000036 /* Models.swift in Sources */,
-				000000000000000000000038 /* PassportView.swift in Sources */,
-				00000000000000000000003A /* RootView.swift in Sources */,
-				00000000000000000000003C /* RosterView.swift in Sources */,
-				00000000000000000000003E /* SeasonMapView.swift in Sources */,
-				000000000000000000000040 /* Seed.generated.swift in Sources */,
-				000000000000000000000042 /* SettingsSheet.swift in Sources */,
-				000000000000000000000044 /* SpielsView.swift in Sources */,
-				000000000000000000000046 /* StopDetailView.swift in Sources */,
-				000000000000000000000048 /* Theme.swift in Sources */,
+				000000000000000000000024 /* AccountViews.swift in Sources */,
+				000000000000000000000026 /* AuthView.swift in Sources */,
+				000000000000000000000028 /* Clubs.generated.swift in Sources */,
+				00000000000000000000002A /* Components.swift in Sources */,
+				00000000000000000000002C /* ComposeSheet.swift in Sources */,
+				00000000000000000000002E /* CurlPlanApp.swift in Sources */,
+				000000000000000000000030 /* CurlerProfileView.swift in Sources */,
+				000000000000000000000032 /* LockerRoomView.swift in Sources */,
+				000000000000000000000034 /* Merge.swift in Sources */,
+				000000000000000000000036 /* MessageThreadView.swift in Sources */,
+				000000000000000000000038 /* Models.swift in Sources */,
+				00000000000000000000003A /* PassportView.swift in Sources */,
+				00000000000000000000003C /* RootView.swift in Sources */,
+				00000000000000000000003E /* RosterView.swift in Sources */,
+				000000000000000000000040 /* SeasonMapView.swift in Sources */,
+				000000000000000000000042 /* SeasonSync.swift in Sources */,
+				000000000000000000000044 /* Seed.generated.swift in Sources */,
+				000000000000000000000046 /* SettingsSheet.swift in Sources */,
+				000000000000000000000048 /* SpielsView.swift in Sources */,
+				00000000000000000000004A /* StopDetailView.swift in Sources */,
+				00000000000000000000004C /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -339,8 +347,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				00000000000000000000004A /* MergeTests.swift in Sources */,
-				00000000000000000000004C /* StoreTests.swift in Sources */,
+				00000000000000000000004E /* MergeTests.swift in Sources */,
+				000000000000000000000050 /* StoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -358,24 +366,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		000000000000000000000050 /* Sources */ = {
+		000000000000000000000054 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				000000000000000000000059 /* CurlPlanAccessibilityUITests.swift in Sources */,
-				00000000000000000000005B /* CurlPlanJourneyUITests.swift in Sources */,
-				00000000000000000000005D /* CurlPlanScreenshotUITests.swift in Sources */,
+				00000000000000000000005D /* CurlPlanAccessibilityUITests.swift in Sources */,
+				00000000000000000000005F /* CurlPlanJourneyUITests.swift in Sources */,
+				000000000000000000000061 /* CurlPlanScreenshotUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		000000000000000000000051 /* Frameworks */ = {
+		000000000000000000000055 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		000000000000000000000052 /* Resources */ = {
+		000000000000000000000056 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -527,7 +535,7 @@
 			};
 			name = Release;
 		};
-		000000000000000000000054 /* Debug */ = {
+		000000000000000000000058 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
@@ -548,7 +556,7 @@
 			};
 			name = Debug;
 		};
-		000000000000000000000055 /* Release */ = {
+		000000000000000000000059 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
@@ -599,11 +607,11 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		000000000000000000000053 /* Build configuration list for PBXNativeTarget "CurlPlanUITests" */ = {
+		000000000000000000000057 /* Build configuration list for PBXNativeTarget "CurlPlanUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				000000000000000000000054 /* Debug */,
-				000000000000000000000055 /* Release */,
+				000000000000000000000058 /* Debug */,
+				000000000000000000000059 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

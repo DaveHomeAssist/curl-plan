@@ -15,6 +15,7 @@ let package = Package(
             name: "CurlPlanCore",
             path: "ios/CurlPlan",
             exclude: [
+                "AccountViews.swift",
                 "Assets.xcassets",
                 "Components.swift",
                 "ComposeSheet.swift",
@@ -42,6 +43,7 @@ let package = Package(
                 "AccountSocialContracts.swift",
                 "Clubs.generated.swift",
                 "Models.swift",
+                "SeasonSync.swift",
                 "Seed.generated.swift"
             ]
         ),

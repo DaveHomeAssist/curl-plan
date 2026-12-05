@@ -50,7 +50,7 @@ struct SpielsView: View {
                         ForEach(past) { SpielRow(spiel: $0) }
                     }
                     if !undated.isEmpty {
-                        SectionHeader(title: "Undated events and samples")
+                        SectionHeader(title: store.isDemo ? "Undated events and samples" : "Undated events")
                         ForEach(undated) { SpielRow(spiel: $0) }
                     }
                 }

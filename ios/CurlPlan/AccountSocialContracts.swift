@@ -8,9 +8,33 @@ struct AccountSeasonProfile: Hashable, Codable {
     var name: String
     var homeClub: String
     var province: String
+    // Onboarding details, so a second device rebuilds the same passport. Optional and
+    // omitted when nil, so older season documents still round-trip byte for byte.
+    var role: String? = nil
+    var experience: String? = nil
+    var clubId: String? = nil
 
     static func blank(name: String, homeClub: String, province: String) -> AccountSeasonProfile {
         AccountSeasonProfile(name: name, homeClub: homeClub, province: province)
+    }
+
+    init(name: String, homeClub: String, province: String,
+         role: String? = nil, experience: String? = nil, clubId: String? = nil) {
+        self.name = name; self.homeClub = homeClub; self.province = province
+        self.role = role; self.experience = experience; self.clubId = clubId
+    }
+
+    init(device: DeviceProfile) {
+        let club = ClubDirectory.club(device.clubId)
+        self.init(name: device.name, homeClub: club?.name ?? "", province: club.map { ClubDirectory.stateAbbr($0.state) } ?? "",
+                  role: device.role, experience: device.exp, clubId: club?.id)
+    }
+
+    /// The onboarding profile this account season describes. Unknown positions and
+    /// clubs fall back the same way onboarding does.
+    var device: DeviceProfile? {
+        DeviceProfile.cleaned(name: name, role: role ?? "Skip", exp: experience ?? "A few years",
+                              clubId: clubId ?? ClubDirectory.all.first { $0.name == homeClub }?.id)
     }
 }
 
@@ -43,7 +67,7 @@ struct AccountSeasonPayload: Hashable, Codable {
     }
 }
 
-enum SeasonDomain: String, Hashable, Codable {
+enum SeasonDomain: String, Hashable, Codable, CaseIterable {
     case setup
     case profile
     case curlers

@@ -1,5 +1,57 @@
 import Combine
 import Foundation
+import Security
+
+/// Where the bearer session lives between launches. The app uses the Keychain; tests
+/// pass nothing (no persistence) or an in-memory vault.
+protocol AccountSessionVault: AnyObject {
+    func load() -> AccountSession?
+    func save(_ session: AccountSession)
+    func clear()
+}
+
+final class MemorySessionVault: AccountSessionVault {
+    var session: AccountSession?
+    init(_ session: AccountSession? = nil) { self.session = session }
+    func load() -> AccountSession? { session }
+    func save(_ session: AccountSession) { self.session = session }
+    func clear() { session = nil }
+}
+
+/// Keychain item, this device only, readable after first unlock so a background
+/// relaunch can still sync. Never synced to iCloud Keychain.
+final class KeychainSessionVault: AccountSessionVault {
+    private let service: String
+    private let account = "bearer-session"
+
+    init(service: String = "com.davehomeassist.CurlPlan.account-session") { self.service = service }
+
+    private var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: service,
+         kSecAttrAccount as String: account]
+    }
+
+    func load() -> AccountSession? {
+        var q = query
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        return try? JSONDecoder().decode(AccountSession.self, from: data)
+    }
+
+    func save(_ session: AccountSession) {
+        guard let data = try? JSONEncoder().encode(session) else { return }
+        SecItemDelete(query as CFDictionary)
+        var q = query
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(q as CFDictionary, nil)
+    }
+
+    func clear() { SecItemDelete(query as CFDictionary) }
+}
 
 enum AccountRuntimeKind: String, Equatable {
     case unconfigured
@@ -83,15 +135,78 @@ final class AccountRuntime: ObservableObject {
     private let baseURL: URL?
     private let defaults: UserDefaults
     private let loader: AccountHTTPDataLoading
+    private let vault: AccountSessionVault?
     private var client: AccountHTTPBackendClient?
 
     init(baseURL: URL? = AccountRuntime.resolveBackendURL(),
          defaults: UserDefaults = .standard,
-         loader: AccountHTTPDataLoading = URLSession.shared) {
+         loader: AccountHTTPDataLoading = URLSession.shared,
+         vault: AccountSessionVault? = nil) {
         self.baseURL = baseURL
         self.defaults = defaults
         self.loader = loader
+        self.vault = vault
         state = baseURL == nil ? .unconfigured : .signedOut(accountID: defaults.string(forKey: Self.accountIDKey))
+        restoreSavedSession()
+    }
+
+    /// The session this device is signed in with, if any.
+    var activeSession: AccountSession? { client?.session }
+
+    /// A saved, unexpired session reopens the account offline. The server still has the
+    /// final say: the first sync that gets SESSION_INVALID signs the device out.
+    private func restoreSavedSession() {
+        guard baseURL != nil, let saved = vault?.load() else { return }
+        guard saved.state == .active, saved.accountID == savedAccountID,
+              Self.isUnexpired(saved.expiresAt) else { vault?.clear(); return }
+        guard let client = try? configuredClient() else { return }
+        client.adopt(saved)
+        state = .signedIn(accountID: saved.accountID, sections: [], seasonVersion: nil,
+                          detail: "Signed in on this device as @\(savedHandle ?? "you").")
+    }
+
+    nonisolated static func isUnexpired(_ iso: String, now: Date = Date()) -> Bool {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+        return date.map { $0 > now } ?? false
+    }
+
+    private func remember(_ session: AccountSession?) {
+        if let session = session ?? client?.session { vault?.save(session) }
+    }
+
+    /// Called when the server rejects the saved session: forget it on this device.
+    func endSession(_ detail: String = "Your session ended. Sign in again to keep syncing.") {
+        vault?.clear()
+        client = nil
+        state = .signedOut(accountID: savedAccountID)
+        state.detail = detail
+    }
+
+    // MARK: Season sync (used by AccountSync; the runtime state stays as it was)
+
+    func fetchSeason() async throws -> AccountSeasonDocument? {
+        let client = try requireSignedInClient()
+        guard let document = try await fetchSeasonIfPresent(client) else { return nil }
+        try validateOwner(document, accountID: client.session?.accountID ?? "")
+        return document
+    }
+
+    func importSeason(_ season: AccountSeasonPayload) async throws -> AccountSeasonDocument {
+        let client = try requireSignedInClient()
+        let document = try await client.importLocalSeason(season)
+        try validateOwner(document, accountID: client.session?.accountID ?? "")
+        return document
+    }
+
+    /// Writes the season if the server is still at `baseVersion`; returns the new version.
+    func pushSeason(baseVersion: Int, body: AccountSeasonPayload) async throws -> Int {
+        let client = try requireSignedInClient()
+        let receipt = try await client.applySeasonChange(baseVersion: baseVersion, updatedBody: body,
+                                                         domains: Set(SeasonDomain.allCases),
+                                                         clientMutationID: "ios-" + UUID().uuidString.lowercased())
+        return receipt.serverVersion
     }
 
     var isConfigured: Bool { baseURL != nil }
@@ -100,9 +215,18 @@ final class AccountRuntime: ObservableObject {
     var hasSavedAccount: Bool { defaults.string(forKey: Self.accountIDKey) != nil }
     var savedHandle: String? { defaults.string(forKey: Self.handleKey) }
 
+    nonisolated static let infoPlistBackendKey = "CurlPlanAccountBackendURL"
+    nonisolated static var bundleBackendURL: String? {
+        Bundle.main.object(forInfoDictionaryKey: infoPlistBackendKey) as? String
+    }
+
     nonisolated static func resolveBackendURL(arguments: [String] = ProcessInfo.processInfo.arguments,
                                               environment: [String: String] = ProcessInfo.processInfo.environment,
                                               defaults: UserDefaults = .standard) -> URL? {
+        // UI tests and CI (which cannot reach the tailnet) launch with the backend off.
+        if environment[backendURLEnvironmentKey] == "off" || arguments.contains("-curlplan-account-backend-off") {
+            return nil
+        }
         if let raw = environment[backendURLEnvironmentKey], let url = URL(string: raw), url.scheme?.hasPrefix("http") == true {
             return url
         }
@@ -115,6 +239,10 @@ final class AccountRuntime: ObservableObject {
         if let raw = defaults.string(forKey: "curlplan.account.backendURL"),
            let url = URL(string: raw),
            url.scheme?.hasPrefix("http") == true {
+            return url
+        }
+        // The build's own backend (Info.plist). Tests run from a bundle without the key.
+        if let raw = bundleBackendURL, let url = URL(string: raw), url.scheme?.hasPrefix("http") == true {
             return url
         }
         return nil
@@ -133,7 +261,7 @@ final class AccountRuntime: ObservableObject {
                                                          password: password)
             defaults.set(account.id, forKey: Self.accountIDKey)
             defaults.set(normalizedHandle, forKey: Self.handleKey)
-            try await client.signIn(handle: normalizedHandle, password: password, deviceID: deviceID())
+            remember(try await client.signIn(handle: normalizedHandle, password: password, deviceID: deviceID()))
             let document = try await client.importLocalSeason(season)
             try validateOwner(document, accountID: account.id)
             let sections = try await client.exportAccountData()
@@ -156,6 +284,7 @@ final class AccountRuntime: ObservableObject {
         do {
             let client = try configuredClient()
             let session = try await client.signIn(handle: normalizedHandle, password: password, deviceID: deviceID())
+            remember(session)
             defaults.set(session.accountID, forKey: Self.accountIDKey)
             defaults.set(normalizedHandle, forKey: Self.handleKey)
             let document = try await fetchSeasonIfPresent(client)
@@ -229,10 +358,12 @@ final class AccountRuntime: ObservableObject {
             if let client, client.session != nil {
                 try await client.signOut()
             }
+            vault?.clear()
             let message = "Backend session signed out. Local season data is unchanged."
             state = .signedOut(accountID: savedAccountID)
             return AccountRuntimeResult(message: message, restoredSeason: nil)
-        } catch let error as AccountAPIError where error.code == "CLIENT_SIGNED_OUT" {
+        } catch let error as AccountAPIError where error.code == "CLIENT_SIGNED_OUT" || error.status == 401 {
+            vault?.clear()
             state = .signedOut(accountID: savedAccountID)
             return AccountRuntimeResult(message: "No active backend session was stored on this device.", restoredSeason: nil)
         } catch {
@@ -247,10 +378,12 @@ final class AccountRuntime: ObservableObject {
         do {
             let client = try requireSignedInClient()
             try await client.deleteAccount()
+            vault?.clear()
             clearSavedAccount()
             state = .signedOut(accountID: nil)
             return AccountRuntimeResult(message: "Backend account deleted. Local season data is unchanged.", restoredSeason: nil)
         } catch let error as AccountAPIError where error.code == "ACCOUNT_DELETED" {
+            vault?.clear()
             clearSavedAccount()
             state = .signedOut(accountID: nil)
             return AccountRuntimeResult(message: "Backend already reports this account as deleted.", restoredSeason: nil)

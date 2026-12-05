@@ -407,6 +407,11 @@ final class AccountHTTPBackendClient {
         self.transport = transport
     }
 
+    /// Reuse a bearer session saved on this device (Keychain) after a relaunch.
+    func adopt(_ session: AccountSession) {
+        self.session = session
+    }
+
     @discardableResult
     func createAccount(handle: String, displayName: String, homeClub: String, password: String) async throws -> CurlPlanAccount {
         try unwrap(await transport.createAccount(handle: handle, displayName: displayName, homeClub: homeClub, password: password))

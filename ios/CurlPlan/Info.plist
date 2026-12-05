@@ -10,6 +10,10 @@
 	  ATS (TLS required). This host does not exist outside the tailnet, so a shipped build
 	  gains no real-world cleartext capability. Replace with TLS when the service is public.
 	-->
+	<!-- The account backend this build syncs seasons with (dev host on the tailnet).
+	     Launch with CURLPLAN_ACCOUNT_BACKEND_URL=off to run without accounts. -->
+	<key>CurlPlanAccountBackendURL</key>
+	<string>http://dominic.tailae148c.ts.net:8787</string>
 	<key>CFBundleURLTypes</key>
 	<array><dict>
 		<key>CFBundleURLName</key><string>com.davehomeassist.CurlPlan.detail</string>

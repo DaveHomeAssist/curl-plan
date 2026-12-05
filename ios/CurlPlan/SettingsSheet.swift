@@ -55,6 +55,7 @@ struct SettingsSheet: View {
                 }
 
                 settingRow(title: "Account", sub: accountMeta) {
+                    if store.backendAccountID == nil {
                     Button {
                         store.signOut()
                         dismiss()
@@ -67,7 +68,10 @@ struct SettingsSheet: View {
                                 .strokeBorder(settings.ink, lineWidth: 1.5))
                     }
                     .buttonStyle(.plain)
+                    }
                 }
+
+                AccountSettingsSection { dismiss() }
 
                 Button("Backup and restore") { backupOpen = true }.frame(minHeight: 44)
 
@@ -96,7 +100,8 @@ struct SettingsSheet: View {
   private var accountMeta: String {
     guard let u = store.currentUser() else { return "SIGNED OUT" }
     let team = clubShort(u.club) + " · " + u.name
-    return (store.isLocalSeason ? "ON THIS DEVICE · " : "DEMO SESSION · ") + team
+    let scope = store.backendAccountID != nil ? "SYNCED ACCOUNT · " : store.isLocalSeason ? "THIS PHONE ONLY · " : "DEMO SESSION · "
+    return scope + team
   }
     private func clubShort(_ club: String) -> String {
         club.replacingOccurrences(of: #"\s+(Curling Club|CC)$"#, with: "", options: .regularExpression)

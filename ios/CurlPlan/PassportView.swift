@@ -15,10 +15,12 @@ struct PassportView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     hero
                     telemetry
-                    Text("Totals reflect your saved visits and results on this device. Sample club records are separate.")
+                    Text(store.isDemo ? "Totals reflect your saved visits and results on this device. Sample club records are separate."
+                         : "Totals come from the visits and results you log.")
                         .font(.grotesk(13)).foregroundStyle(settings.muted)
                     SeasonMap { mapOpen = true }
                     homeIce
+                    findAClub
                     SectionHeader(title: "Your visits")
                     recentStops
                 }
@@ -41,6 +43,30 @@ struct PassportView: View {
             }
             .preferredColorScheme(settings.isArena ? .dark : .light)
         }
+    }
+
+    /// Every club in the directory is one search away, not only the season's stops.
+    private var findAClub: some View {
+        Button { mapOpen = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(settings.accent).frame(width: 36, height: 36)
+                    .background(settings.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.isRealAccount && store.homeStop() == nil ? "Find your home ice" : "Find a club")
+                        .font(.grotesk(15, .bold)).foregroundStyle(settings.ink)
+                    Text("SEARCH \(ClubDirectory.all.count) CLUBS BY NAME, CITY OR STATE")
+                        .font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(settings.muted)
+            }
+            .padding(12)
+            .cpCard()
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("curlplan.passport.findclub")
     }
 
     // A device season shows its home club from the directory.
@@ -90,7 +116,7 @@ struct PassportView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Eyebrow(text: "Your device log")
+            Eyebrow(text: store.isDemo ? "Demo season" : store.backendAccountID != nil ? "Your season" : "Your device log")
             (Text("On the ice, ")
                 + Text("coast to coast").foregroundColor(settings.accent).italic())
                 .font(.serif(34))
@@ -132,7 +158,8 @@ struct PassportView: View {
     @ViewBuilder private var recentStops: some View {
         let mine = store.visitedStops()
         if mine.isEmpty {
-            Text("No visits logged yet — open a sample club and choose Log visit.")
+            Text(store.isDemo ? "No visits logged yet — open a sample club and choose Log visit."
+                 : "No visits logged yet. Open your home ice or find a club, then choose Log visit.")
                 .font(.grotesk(13)).foregroundStyle(settings.muted)
                 .padding(14).cpCard()
         } else {
