@@ -184,7 +184,7 @@ All collections share one localStorage key as a single JSON blob.
 ## Documentation Maintenance
 
 - **Issues**: Track in CLAUDE.md issue tracker table below. When project gets a `docs/UI_ISSUES_TABLE.html`, migrate there.
-- **Session log**: Append to `/Users/daverobertson/Desktop/Code/95-docs-personal/today.csv` after each meaningful change
+- **Session closeout.** Record the shared daily repository entry under COMMS-1–5, except for explicit read-only or no-write tasks. Save a continuity log under COMMS-6 only when Dave asks.
 
 ## Issue Tracker
 
