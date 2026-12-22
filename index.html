@@ -3012,6 +3012,41 @@ function clubFollowBtn(st, cls){
   var on = isFollowingClub(st.id);
   return '<button type="button" class="' + cls + '" data-action="follow-club" data-id="' + esc(st.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Unfollow ' : 'Follow ') + esc(st.club) + '">♡</button>';
 }
+var CLUB_SHARE_ORIGIN = "https://davehomeassist.github.io/curl-plan/";
+function clubShareCityLine(city, region){
+  var c = String(city || "").trim(), r = String(region || "").trim();
+  if(c && r) return c + ", " + r;
+  return c || r;
+}
+function clubShareURL(id){
+  return CLUB_SHARE_ORIGIN + "#stop/" + encodeURIComponent(String(id || "").trim());
+}
+function clubSharePayload(st){
+  var name = String((st && st.club) || "").trim();
+  var city = String((st && ((st.dir && st.dir.city) || st.city)) || "").trim();
+  var region = String((st && st.prov) || "").trim();
+  var cityLine = clubShareCityLine(city, region);
+  var previewTitle = (!name && !cityLine) ? "CurlPlan club" : (!cityLine ? name : (!name ? cityLine : name + " · " + cityLine));
+  var url = clubShareURL(st && st.id);
+  var parts = [];
+  if(name) parts.push(name);
+  if(cityLine) parts.push(cityLine);
+  parts.push(url);
+  return { clubName:name, city:city, region:region, cityLine:cityLine, previewTitle:previewTitle, message:parts.join("\n"), url:url };
+}
+function shareClub(id){
+  var st = stop(id); if(!st) return;
+  var p = clubSharePayload(st);
+  function copied(){ toast("Club link copied"); }
+  function fallback(){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(p.message).then(copied, function(){ toast(p.url); });
+    } else toast(p.url);
+  }
+  if(navigator.share){
+    navigator.share({ title:p.previewTitle, text:p.message, url:p.url }).catch(fallback);
+  } else fallback();
+}
 function viewStop(id){
   var st = stop(id);
   if(!st) return viewPassport();
@@ -3035,7 +3070,8 @@ function viewStop(id){
         '<div style="position:relative; z-index:4;">' + statusbar(true) + '</div>' +
         '<button class="hero-back" data-action="back" aria-label="Back">‹</button>' +
         '<div class="hero-act">' + clubFollowBtn(st, "") +
-          '<a href="' + esc(directionsURL(st)) + '" target="_blank" rel="noopener noreferrer" aria-label="Directions to ' + esc(st.club) + ' (opens Maps)">↗</a></div>' +
+          '<a href="' + esc(directionsURL(st)) + '" target="_blank" rel="noopener noreferrer" aria-label="Directions to ' + esc(st.club) + ' (opens Maps)">↗</a>' +
+          '<button type="button" data-action="share-club" data-id="' + esc(st.id) + '" aria-label="Share club link" title="' + esc(clubSharePayload(st).previewTitle) + '">⤴</button></div>' +
         '<div class="cap"><span class="club-badge"><span class="d"></span>' + esc(badge) + '</span>' +
           '<h1>' + clubTitleHTML(st.club) + '</h1><div class="sub">' + esc(sub) + '</div></div>' +
       '</div>' +
@@ -3223,13 +3259,17 @@ function enterApp(){
   render(); syncHash("replace");
 }
 
+function decodeHashId(raw){
+  try { return decodeURIComponent(String(raw || "")); } catch (e) { return String(raw || ""); }
+}
 function applyHash(){
   var h = (location.hash || "").replace(/^#/, "");
   if(!h){ return; }
   var parts = h.split("/");
-  if(parts[0] === "stop" && stop(parts[1])){ state.tab = "passport"; state.stack = [{view:"stop", id:parts[1]}]; ui.clubTab = "overview"; return; }
+  var id = decodeHashId(parts[1]);
+  if(parts[0] === "stop" && stop(id)){ state.tab = "passport"; state.stack = [{view:"stop", id:id}]; ui.clubTab = "overview"; return; }
   if(parts[0] === "map"){ state.tab = "passport"; state.stack = [{view:"map", id:""}]; return; }
-  if(parts[0] === "curler" && curler(parts[1])){ state.tab = "roster"; state.stack = [{view:"curler", id:parts[1]}]; return; }
+  if(parts[0] === "curler" && curler(id)){ state.tab = "roster"; state.stack = [{view:"curler", id:id}]; return; }
   if(["passport","locker","spiels","roster"].indexOf(parts[0]) > -1){ state.tab = parts[0]; state.stack = []; }
 }
 
@@ -4109,6 +4149,7 @@ el("screen").addEventListener("click", function(e){
       if(fc && currentUser()){ var on = !isFollowingClub(id); store.follows[clubFollowKey(id)] = lwwEntry(on, Date.now()); saveStore(); render({keepScroll:true}); toast(on ? "Following " + fc.club : "Unfollowed " + fc.club); }
       break;
     }
+    case "share-club": shareClub(id); break;
 
     // season map
     case "map-pin":    if(!mapSuppressClick) mapSelect(id); break;

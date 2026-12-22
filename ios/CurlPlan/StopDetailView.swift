@@ -150,8 +150,7 @@ struct StopDetailView: View {
                     heroFollow(stop)
                     Link(destination: directionsURL(stop)) { heroIcon("arrow.up.right") }
                         .accessibilityLabel("Directions to \(stop.club), opens Maps")
-                    ShareLink(item: Route.stop(stopID).url) { heroIcon("square.and.arrow.up") }
-                        .accessibilityLabel("Share club link")
+                    clubShareLink(stop)
                 }
                 .padding(.trailing, 18).padding(.top, 54)
             }
@@ -176,6 +175,18 @@ struct StopDetailView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(on ? "Unfollow \(stop.club)" : "Follow \(stop.club)")
             .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+
+    private func clubShareLink(_ stop: Stop) -> some View {
+        let share = ClubShare.payload(for: stop)
+        return ShareLink(item: share.webURL, subject: Text(share.previewTitle), message: Text(share.message),
+                         preview: SharePreview(Text(share.previewTitle), icon: Image(systemName: "circle.circle"))) {
+            heroIcon("square.and.arrow.up")
+        }
+        .accessibilityLabel("Share club link")
+        .accessibilityValue(share.previewTitle + " · " + share.webURL.absoluteString)
+        .accessibilityIdentifier("curlplan.club.share")
+        .accessibilityHint("Shares the club name, city, and a web link")
     }
 
     private func strip(_ stop: Stop) -> some View {
