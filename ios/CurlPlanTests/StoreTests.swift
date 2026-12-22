@@ -489,7 +489,9 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(reopened.visits("rocket-city-curling-club").count, 1)
         reopened.signOut()
         XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz", "Sign-out keeps the profile so setup can prefill it")
-        XCTAssertEqual(Store().visits("rocket-city-curling-club").count, 1, "Local season records remain after sign-out")
+        let resumed = Store()
+        resumed.startLocalSeason(try XCTUnwrap(resumed.deviceProfile), fresh: false)
+        XCTAssertEqual(resumed.visits("rocket-city-curling-club").count, 1, "Local season records remain after sign-out")
     }
 
     func testDemoSessionCannotEditTheSampleProfile() {
