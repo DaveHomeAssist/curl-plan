@@ -1,0 +1,345 @@
+{
+  "schemaVersion": "1.0",
+  "id": "curl-plan",
+  "name": "CurlPlan",
+  "tagline": "Your season, your circle: a local-first curling season log for iPhone and iPad.",
+  "shortDescription": "CurlPlan keeps a curler's season in one place: Passport season totals, a Season Map, a 162-club directory, spiels, a local Locker Room feed, ice reads and a Roster of your circle. The native SwiftUI iOS app is local-first and in progress toward its first App Store release; the same Hi-Fi design runs as a credential-free web preview on GitHub Pages, with the original Classic planner preserved alongside it.",
+  "targetAudience": "Curling players who want a personal log of their season, clubs, spiels and circle.",
+  "status": "TBD",
+  "version": "iOS 1.0 (build 4), not yet released on the App Store; main at e0c3bdb (Dec 22, 2026)",
+  "techStack": [
+    "Swift / SwiftUI (native iOS app, ios/)",
+    "SwiftPM package CurlPlanCore (shared iOS core, tested on Linux and macOS)",
+    "Single-file HTML/CSS/JavaScript Hi-Fi web app (index.html) with a service worker",
+    "Classic multi-view web planner (classic/) with split CSS/JS",
+    "Node.js verification scripts and seed generator (scripts/)",
+    "Node.js account backend with a JSON file store (services/account-backend)",
+    "Cloudflare Workers + D1 + Clerk JWT sync Worker with CRDT merge (api/, src/merge.js)",
+    "GitHub Actions CI"
+  ],
+  "platforms": [
+    "iOS 17.0+ (iPhone and iPad)",
+    "Web (GitHub Pages preview)",
+    "Web (Classic planner, classic/)"
+  ],
+  "testedEnvironments": [
+    "GitHub Actions Verify on main e0c3bdb: web job on ubuntu-latest with Node 20",
+    "GitHub Actions Verify on main e0c3bdb: ios job on macos-15 with Xcode 16.4; CurlPlanCore swift test 70/70; CurlPlanTests 37/37 on iPhone 16 Pro Simulator (iOS 26.2)",
+    "Parity check on main e0c3bdb: all 20 capabilities present on both web and iOS"
+  ],
+  "pricing": {
+    "model": "free",
+    "price": "Free",
+    "details": "App Store listing draft recommends Free; no in-app purchase or subscription ships in the iOS sources (docs/app-store-listing.md)."
+  },
+  "license": "All rights reserved (LICENSE: not licensed for reuse, modification, or redistribution)",
+  "links": {
+    "repo": "https://github.com/DaveHomeAssist/curl-plan (public)",
+    "docs": "https://davehomeassist.github.io/curl-plan/docs/how-to-guide.html",
+    "download": "TBD",
+    "homepage": "https://davehomeassist.github.io/curl-plan/",
+    "issues": "https://github.com/DaveHomeAssist/curl-plan/issues"
+  },
+  "features": [
+    {
+      "benefit": "Passport home",
+      "detail": "Season totals from logged visits and results, a mini season map, home ice and recent clubs; Settings switches Ice or Arena theme, house accent and pebble texture."
+    },
+    {
+      "benefit": "Season Map and club directory",
+      "detail": "Full-screen map with stop pins and filters (wins, people met, home ice). The directory ships 162 geocoded clubs (of 166 in data/curling-clubs.json), searchable by name, city or state."
+    },
+    {
+      "benefit": "Club pages",
+      "detail": "Overview, The Ice and Community tabs: log a visit, add an ice read, write a review (one review per user per club), follow the club, open Directions in Maps, or share a club link."
+    },
+    {
+      "benefit": "Spiels and events",
+      "detail": "Season schedule with league games, practices, bonspiels and other dated events; Going / Considering / Not going local attendance intent; overlap checks flag colliding events."
+    },
+    {
+      "benefit": "Locker Room",
+      "detail": "Local feed for notes, results, reviews and practice logs, with Following / Discover filters, feed search and on-device drafts."
+    },
+    {
+      "benefit": "Roster",
+      "detail": "Your circle: search, add a contact, open a profile, follow or unfollow. Message threads are saved on the device and not delivered to another person."
+    },
+    {
+      "benefit": "Local-first storage and backup",
+      "detail": "Start with This phone only; the season stays on the device and works offline. Settings > Backup and restore exports and restores a private curlplan-ios version 1 JSON file (5 MB cap)."
+    },
+    {
+      "benefit": "Demo season",
+      "detail": "Explore the demo walks a sample season with no account; demo records stay marked as demo and separate from a season you start yourself."
+    },
+    {
+      "benefit": "Optional account sync",
+      "detail": "An optional handle-and-password account (no email) backs up the season and keeps another device in step through services/account-backend. Public hosting is still undecided (Q-021)."
+    },
+    {
+      "benefit": "Shared web and iOS seed",
+      "detail": "data/season-seed.json and data/curling-clubs.json generate both the web seed and the iOS generated files via scripts/gen-seed.js; CI fails if generated output is stale."
+    }
+  ],
+  "media": [
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: Passport home with season totals and the mini season map (demo season).",
+      "alt": "CurlPlan Passport"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: Season Map with club pins and the club directory search.",
+      "alt": "CurlPlan Season Map"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: Locker Room feed.",
+      "alt": "CurlPlan Locker Room"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: Spiels season schedule.",
+      "alt": "CurlPlan Spiels"
+    },
+    {
+      "type": "screenshot",
+      "src": "TBD",
+      "caption": "Suggested: Roster of your circle.",
+      "alt": "CurlPlan Roster"
+    }
+  ],
+  "systemRequirements": {
+    "minimum": {
+      "os": "iOS 17.0 or later (IPHONEOS_DEPLOYMENT_TARGET); web preview in a modern browser",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "None for the local-first season; account sync needs a reachable account backend"
+    },
+    "recommended": {
+      "os": "TBD",
+      "cpu": "TBD",
+      "ram": "TBD",
+      "storage": "TBD",
+      "dependencies": "TBD"
+    }
+  },
+  "quickStart": [
+    {
+      "title": "Open the web preview",
+      "detail": "Open index.html in a browser, or use the GitHub Pages preview.",
+      "code": "https://davehomeassist.github.io/curl-plan/",
+      "language": "text"
+    },
+    {
+      "title": "Run the iOS app",
+      "detail": "Open the project in Xcode 15.4+, pick the CurlPlan scheme and an iPhone simulator, then press Run. No third-party dependencies.",
+      "code": "git clone https://github.com/DaveHomeAssist/curl-plan.git\ncd curl-plan\nopen ios/CurlPlan.xcodeproj",
+      "language": "bash"
+    },
+    {
+      "title": "Run the verification checks",
+      "detail": "Node checks for the generated seed, web app, Classic app, web/iOS parity, merge and account backend.",
+      "code": "node scripts/gen-seed.js --check\nnode scripts/verify-app.js\nnode scripts/verify-split.js\nnode scripts/verify-parity.js\nnode scripts/verify-merge.js\nmake account-backend-verify",
+      "language": "bash"
+    }
+  ],
+  "roadmap": {
+    "now": [
+      {
+        "title": "Unify demo Passport/Map totals and add a persistent DEMO badge (Q-008)",
+        "status": "planned",
+        "note": "Open in QUEUE.md."
+      },
+      {
+        "title": "Season map empty state, filtered route line, initial fit padding, Timeline (Q-011)",
+        "status": "planned",
+        "note": "Open in QUEUE.md."
+      },
+      {
+        "title": "Onboarding visuals, club hero, form/sheet polish and copy (Q-012)",
+        "status": "planned",
+        "note": "Open in QUEUE.md."
+      },
+      {
+        "title": "CurlPlanJourneyUITests regression coverage for every fixed P0/P1 (Q-013)",
+        "status": "planned",
+        "note": "Open in QUEUE.md."
+      },
+      {
+        "title": "Simulator verification of local fixes 1404448 and adbc919, then merge (Q-001 to Q-005)",
+        "status": "blocked",
+        "note": "Blocked on Mickey simulator headroom."
+      }
+    ],
+    "next": [
+      {
+        "title": "Audit the 34 App Store screenshots against Phase 2-3 UI changes (Q-017)",
+        "status": "planned",
+        "note": "Open in QUEUE.md."
+      },
+      {
+        "title": "Bundle brand fonts (Hanken Grotesk, Instrument Serif, DM Mono) in iOS (Q-014)",
+        "status": "planned",
+        "note": "Open in QUEUE.md; adds UIAppFonts to Info.plist."
+      },
+      {
+        "title": "Account foundation acceptance for E1/E2",
+        "status": "in-progress",
+        "note": "docs/account-e1-e2-audit.md: E1 and E2 are not accepted on main yet."
+      },
+      {
+        "title": "Public HTTPS account backend, or accounts off for the initial build (Q-021)",
+        "status": "blocked",
+        "note": "Needs Dave's hosting decision."
+      }
+    ],
+    "later": [
+      {
+        "title": "E3-E7 social and trust roadmap: public identity, relationship graph, shared objects, social interactions, trust and safety",
+        "status": "planned",
+        "note": "Deferred beyond the 2-week queue (QUEUE.md)."
+      }
+    ]
+  },
+  "knownIssues": [
+    {
+      "summary": "The iOS Info.plist account backend URL points at a cleartext HTTP host that exists only on the private tailnet, so App Review devices cannot reach it.",
+      "workaround": "Dave chooses public HTTPS hosting or disables accounts for the initial build (Q-021).",
+      "severity": "TBD"
+    },
+    {
+      "summary": "No public Support or Privacy Policy page exists; both URLs returned 404 on Dec 22, 2026.",
+      "workaround": "TBD",
+      "severity": "TBD"
+    },
+    {
+      "summary": "Brand fonts are not bundled in the iOS app; it uses the closest system designs.",
+      "workaround": "TBD",
+      "severity": "TBD"
+    },
+    {
+      "summary": "Verify CI on main does not run CurlPlanJourneyUITests; accessibility audit jobs are continue-on-error.",
+      "workaround": "Run journey and accessibility suites on the Mickey simulator.",
+      "severity": "TBD"
+    },
+    {
+      "summary": "VoiceOver, large Dynamic Type, landscape, iPad and physical-device passes are not recorded for the current revision.",
+      "workaround": "TBD",
+      "severity": "TBD"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "Unreleased (e0c3bdb)",
+      "date": "2026-12-22",
+      "added": [
+        "Release checklist with verified identifiers and evidence (PR #33)",
+        "App Store listing draft for review (PR #34)",
+        "E1/E2 account foundation audit against local fixtures (PR #35)",
+        "Settings profile edit and sign-out confirmation (PR #31)"
+      ],
+      "changed": [
+        "Passport stats polish for empty and US seasons (PR #30)",
+        "Club share payload now carries name, city and web link, with a SharePreview title (PR #32)"
+      ],
+      "fixed": [
+        "One review per user per club is enforced (PR #29)"
+      ]
+    },
+    {
+      "version": "2026-10-04",
+      "date": "2026-10-04",
+      "added": [
+        "TBD"
+      ],
+      "changed": [
+        "TBD"
+      ],
+      "fixed": [
+        "iOS packaging: asset catalog and privacy manifest added to the app target Resources phase; app icon name set, fixing the App Store Connect rejection for missing icons."
+      ]
+    },
+    {
+      "version": "2026-08-26",
+      "date": "2026-08-26",
+      "added": [
+        "TBD"
+      ],
+      "changed": [
+        "TBD"
+      ],
+      "fixed": [
+        "Accessible naming across the root Hi-Fi interior (audit M-02).",
+        "Interior contrast failures (audit M-03) fixed to at least 4.5:1."
+      ]
+    },
+    {
+      "version": "2026-08-21",
+      "date": "2026-08-21",
+      "added": [
+        "TBD"
+      ],
+      "changed": [
+        "Open-PR triage: dependabot bumps merged."
+      ],
+      "fixed": [
+        "Passport recent-stop avatars render real initials; demo season-map tally derives from seed data (iOS)."
+      ]
+    },
+    {
+      "version": "2026-08-13",
+      "date": "2026-08-13",
+      "added": [
+        "TBD"
+      ],
+      "changed": [
+        "TBD"
+      ],
+      "fixed": [
+        "All four primary web tab targets raised to a 44 by 44 CSS-pixel minimum.",
+        "Closed Appearance and action sheets removed from the keyboard focus order; modal focus handling fixed."
+      ]
+    },
+    {
+      "version": "2026-08-12",
+      "date": "2026-08-12",
+      "added": [
+        "Versioned account-season transport contracts, backend and runtime clients, persistence and social safety contracts, and 18 Swift contract tests.",
+        "Self-hosted Hanken Grotesk, Instrument Serif and DM Mono web fonts with OFL licenses.",
+        "Pinned repository security scanning and weekly dependency updates."
+      ],
+      "changed": [
+        "Public preview landing reworked; Google Fonts removed from the critical path.",
+        "Unbacked like/comment affordances removed; demo-only location cue replaced with explicit sample language."
+      ],
+      "fixed": [
+        "TBD"
+      ]
+    }
+  ],
+  "support": {
+    "contact": "avbydave@gmail.com",
+    "docsUrl": "TBD",
+    "issuesUrl": "https://github.com/DaveHomeAssist/curl-plan/issues"
+  },
+  "contributing": {
+    "summary": "TBD",
+    "url": "TBD"
+  },
+  "tags": [
+    "curling",
+    "iOS",
+    "SwiftUI",
+    "web app",
+    "local-first",
+    "season log"
+  ],
+  "updatedAt": "2026-12-22"
+}
