@@ -1,0 +1,235 @@
+# CurlPlan 2-Week Queue (Dec 21, 2026 – Jan 4, 2027)
+
+## How to Claim
+Cross-agent task claiming for Grok Bot, Codex, and Claude:
+1. **Sync first:** `git fetch origin && git pull --rebase origin main`.
+2. **Pick a task:** Choose the highest-priority `open` task whose dependencies are `done`. Reclaim a `claimed` task only if `lease_until` is expired by >15m and its branch/PR has no commits in 30m.
+3. **Claim & push:** Set `status: claimed`, `claimed_by: <agent>:<host-or-bot>`, `claimed_at`, and `lease_until` (+2h). Commit `queue: claim Q-XXX (<agent>)` and push to `main`. On conflict, rebase and pick the next `open` task—never force-push or overwrite an active claim.
+4. **Execute & close:** Work on a feature branch/PR, run repo verification checks, merge when green, then mark `[x]` / `status: done` with `branch_or_pr` and verification proof in `notes:` (`queue: complete Q-XXX (<agent>)`).
+5. **Standing guardrails:** Park any task needing spending, destructive deletions, external sends, Notion writes, TestFlight/App Store submission, `Info.plist`/public hosting changes, live accounts, or machine permission changes as `status: blocked`.
+
+## Standing Holds (Updated Dec 22, 2026)
+- **Active holds (`blocked`):** TestFlight/App Store steps, `Info.plist`/public hosting changes, live accounts, machine permission changes, spending, destructive deletions, external sends, and Notion writes remain parked as `blocked`.
+- **Unblocked (Dec 22, 2026):** Code changes, tests, PR merges, and queue claims on `DaveHomeAssist/curl-plan` are active.
+- **Local simulator verification:** iOS Simulator runs on Mickey wait for local machine headroom.
+- **Privacy rule:** Keep all public repo files, sample data, and screenshots strictly fake/anonymous—never include personal or family details.
+
+---
+
+## Phase 1: Finish Verifying Existing Local Branches on Simulator (blocks Phase 2)
+
+- [ ] **Q-001** — Run deferred `CurlPlanAccessibilityUITests` on `fix/account-ui-test-bugs` (`1404448`)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `local:fix/account-ui-test-bugs@1404448`
+  - `done_when:` `CurlPlanAccessibilityUITests` has run on iOS Simulator against tree `b3095176554ec48898370c4c5d20342955ea4360` and every pass/fail is recorded.
+  - `notes:` Blocked on Mickey render/memory headroom. Already verified by Codex: 59/59 `swift test`, iOS Simulator build, 30 native unit tests, all 3 local-fixture UI journeys (accounts off), Keychain + Combine checks.
+
+- [ ] **Q-002** — Verify Passport/Map labels & recovery-tests delta (`adbc919`) on Simulator
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `local:fix/passport-map-labels-recovery-tests@adbc919`
+  - `done_when:` Delta (`06e27801…`) applied onto `1404448`, tree matches `2055ebcdcb30bf07f56df885cc4d292e008217e9`, `swift test` passes 68/68, Simulator build passes, and `CurlPlanTests` + `CurlPlanJourneyUITests` pass.
+  - `notes:` Blocked on Mickey headroom + local handoff. Linux core tests (68/68), backend (24/24), parity (17/17), and headless Chrome web checks already pass.
+
+- [ ] **Q-003** — Dynamic Type visual check of new Passport/Map labels on Simulator
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `local:fix/passport-map-labels-recovery-tests@adbc919`
+  - `done_when:` Simulator screenshots at small and large Dynamic Type sizes confirm `CLUBS VISITED`, `CLUBS ON MAP`, and `STATES`/`PROV`/`REGIONS` render without truncation.
+  - `notes:` Depends on Q-002 and Mickey headroom.
+
+- [ ] **Q-004** — Decide US-home + Canadian-only-visits region-label edge case
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Product decision confirmed on whether Passport (`PROV`, visited only) and Map (`REGIONS`, home + visited) keep per-screen labels or unify under one count rule.
+  - `notes:` needs Dave: product decision.
+
+---
+
+## Phase 2: Land Verified Local Fixes on `main`
+
+- [ ] **Q-005** — Merge verified local fixes (`1404448`, `adbc919`) to `main`
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `fix/account-ui-test-bugs, fix/passport-map-labels-recovery-tests`
+  - `done_when:` `1404448` and `adbc919` are verified on Simulator (Q-001, Q-002), merged to `origin/main`, and GitHub `Verify` is green.
+  - `notes:` `QUEUE.md` + agent pointers published on Dec 22, 2026; waiting on Q-001/Q-002 Simulator verification before merging `1404448` and `adbc919`.
+
+---
+
+## Phase 3: Remaining Dec 5 iOS Audit Gaps (P1 before P2)
+
+- [ ] **Q-006** — Audit #5 (P1): Enforce one review per user per club & review form polish
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:curly`
+  - `claimed_at:` `2026-12-22T00:05:00-05:00`
+  - `lease_until:` `2026-12-22T02:05:00-05:00`
+  - `branch_or_pr:` `in-flight (cloud agent)`
+  - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
+  - `notes:` Claimed by `grokbot:curly` on Dec 22, 2026; executing via cloud agent.
+
+- [ ] **Q-007** — Audit #6 (P1): Passport stats polish (0-game win %, single-club copy, US miles, city subtitles)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Shows "—" instead of "0% WIN" at 0 games, drops "coast to coast" when only 1 club is logged, displays miles instead of KM for US users, shows city instead of repeated club name in visit/stop subtitles, with tests.
+  - `notes:` `PROV`/`STATES`/`REGIONS` label part is already done in `adbc919`.
+
+- [ ] **Q-008** — Audit #7 (P1): Unify demo Passport/Map totals & add persistent `DEMO` badge
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Demo Passport and Map read totals from a single source and a persistent `DEMO` badge appears on Passport, Locker, Spiels, and Roster, with tests.
+  - `notes:` Source: Dec 5 iOS audit gap report (`docs/`).
+
+- [ ] **Q-009** — Audit #8 (P1): Settings profile edit, sign-out confirmation, rename "Appearance" sheet
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Profile is editable after onboarding, sign-out confirms and states data remains on device, "Appearance" sheet title is renamed, with UI/unit tests.
+  - `notes:` Source: Dec 5 iOS audit gap report.
+
+- [ ] **Q-010** — Audit #9 (P1): Club share sheet payload & `SharePreview` title
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Sharing a club includes club name, city, a web-accessible fallback link for non-app users, and a `SharePreview` title.
+  - `notes:` Source: Dec 5 iOS audit gap report.
+
+- [ ] **Q-011** — Audit #10 (P1): Season map empty state, filtered route line, initial fit padding, "Timeline ›"
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Filtered/searched 0-results show an empty state, route polyline follows active filters, initial fit pads pins clear of map controls, and "Timeline ›" works cleanly.
+  - `notes:` Source: Dec 5 iOS audit gap report.
+
+- [ ] **Q-012** — Audit #11–#14 (P2): Onboarding visuals, club hero, form/sheet polish, copy ("Ded." → "Dedicated")
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` P2 items (Discard draft on empty forms, text-area tap target, ice-read Curl field, "Ded." → "Dedicated", onboarding/hero polish) are fixed or any remaining P2s are documented with file/line refs.
+  - `notes:` Runs after P1 items Q-006..Q-011.
+
+- [ ] **Q-013** — Add `CurlPlanJourneyUITests` regression coverage for every fixed P0/P1
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Each P0/P1 fix in Phase 3 has a matching UI test in `CurlPlanJourneyUITests` (with `CURLPLAN_ACCOUNT_BACKEND_URL=off`).
+  - `notes:` Depends on Q-006..Q-011; simulator execution runs on Mickey when free.
+
+---
+
+## Phase 4: Local Release Readiness Prep (Dave submits to App Store)
+
+- [ ] **Q-014** — Bundle brand fonts (Hanken Grotesk, Instrument Serif, DM Mono) in iOS app
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `UIAppFonts` configured in `Info.plist`/generator, theme helpers use the bundled OFL fonts from `fonts/`, and main screens verified (~1–3h estimate).
+  - `notes:` Keep `CurlPlanAccountBackendURL` and ATS settings in `Info.plist` untouched.
+
+- [ ] **Q-015** — Fill in `docs/release-checklist.md` with project-specific steps and evidence
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` `docs/release-checklist.md` contains verified CurlPlan-specific steps, signing/bundle IDs, and test evidence (~2–4h estimate).
+  - `notes:` Repo doc prep only; no TestFlight/App Store action.
+
+- [ ] **Q-016** — Draft App Store listing text for review
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Complete draft of description, subtitle, keywords, support/privacy URLs (using `avbydave@gmail.com` only, never personal/family info), and What's New ready for review.
+  - `notes:` Do not write to Notion while Notion hold is active.
+
+- [ ] **Q-017** — *(Proposed)* Audit the 34 App Store screenshots against Phase 2–3 UI changes
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Existing 34 PNGs compared against post-Phase-3 screens; only changed screens flagged for regeneration (avoid unnecessary hosted macOS runner minutes).
+  - `notes:` Proposed glue task between Phase 3 and release prep.
+
+---
+
+## Phase 5: Simulator-Visuals Prototype (Isolated on `5c52888`)
+
+- [ ] **Q-018** — Compile & verify `SimulatorBackdropView.swift` on iOS Simulator
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `local:feat/simulator-visuals-local@5c52888`
+  - `done_when:` `SimulatorBackdropView.swift` compiles in Xcode, `SimulatorMedia/simulator-welcome-loop.mp4` loads from bundle, playback + Reduce Motion + Low Power Mode + welcome UI tests verified.
+  - `notes:` Blocked on Mickey headroom and kept isolated from `main` until product decision.
+
+- [ ] **Q-019** — Decide whether to adopt 3D simulator visuals in CurlPlan
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `local:feat/simulator-visuals-local@5c52888`
+  - `done_when:` Decision confirmed on welcome-screen footage and any follow-on surfaces ("Right on the button", loading/sync).
+  - `notes:` needs Dave: product decision.
+
+---
+
+## Phase 6: Account Foundation Acceptance (E1, Local Fixtures Only)
+
+- [ ] **Q-020** — *(Proposed)* Audit current account flow against E1 "done when" criteria
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Written pass/gap matrix against E1 (create, sign out, cross-device sign-in, export, delete) and E2 three-way `SeasonSync.swift` merge using local fixtures only.
+  - `notes:` Proposed acceptance check (no Notion write while held).
+
+- [ ] **Q-021** — Public HTTPS account backend hosting (or disable accounts in `Info.plist` for initial build)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Decision confirmed on public HTTPS hosting vs disabling accounts for initial TestFlight/App Review.
+  - `notes:` needs Dave: hosting decision & lifting live-account/hosting/`Info.plist` holds.
+
+---
+
+## Deferred Beyond 2 Weeks (Not in Active Queue)
+- E3–E7 social and trust roadmap (`docs/curlplan-accounts-social-roadmap-2026-06-28.md`).
+- Deleting stale remote branches (`ios/signing`, `ios/signing-testflight`, `codex/ios-plainfield-directory`) — held until Dave's yes.
+- TestFlight upload & App Store submission — Dave submits himself; held.

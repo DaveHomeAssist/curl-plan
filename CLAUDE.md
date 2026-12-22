@@ -2,6 +2,10 @@
 
 > Personal curling calendar, planner, game log, and ice notes.
 
+## Task Queue
+
+Active cross-agent work lives in [QUEUE.md](QUEUE.md) on `main`. Claim an `open` task via git commit+push (`queue: claim Q-XXX (<agent>)`) before starting work, and follow its "How to Claim" rules.
+
 ## Engineering policy
 
 **Dependencies, build steps, backends, servers, databases, auth, and external
