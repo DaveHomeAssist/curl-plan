@@ -713,10 +713,9 @@ final class Store: ObservableObject {
     }
 
     /// US users see miles. Home-club country wins; locale is the fallback when no home is set.
+    /// Visited destinations do not change the unit.
     func usesMiles(locale: Locale = .current) -> Bool {
         if let home = homeStop() { return home.dir != nil }
-        if mapStops().contains(where: { $0.dir != nil }) { return true }
-        if visitedStops().contains(where: { $0.stop.dir != nil }) { return true }
         return Store.localeUsesMiles(locale)
     }
 

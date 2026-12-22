@@ -432,6 +432,16 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(s.seasonMapStats(s.mapStops()).distanceLabel, "KM")
     }
 
+    func testCanadianLocaleWithoutHomeClubKeepsKilometresAfterUSVisit() {
+        let s = Store()
+        s.startLocalSeason(DeviceProfile(name: "Pat", role: "Skip", exp: "First season", clubId: nil))
+        XCTAssertNil(s.homeStop())
+        s.addVisit("eau-claire-curling-club", date: "2026-12-05", note: "")
+        XCTAssertFalse(s.usesMiles(locale: Locale(identifier: "en_CA")),
+                       "A Canadian-locale season with no home club stays on kilometres after a US visit")
+        XCTAssertTrue(s.usesMiles(locale: Locale(identifier: "en_US")))
+    }
+
     func testDemoLoggedStopsExcludeSampleLocationPin() {
         let s = Store(); s.exploreDemo()
         XCTAssertEqual(s.demoLoggedStops.count, 4)

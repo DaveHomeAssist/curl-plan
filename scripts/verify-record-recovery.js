@@ -26,6 +26,7 @@ function launch() {
     localStorage: { getItem:k => disk.get(k) || null, setItem:(k,v) => { if(full) throw Error("QuotaExceededError"); disk.set(k,v); } },
     document: { getElementById:id => id === "sheet-body" ? sheet : nodes.get(id) || null },
     window: { confirm:() => confirmed },
+    navigator: { language: "en-CA" },
   });
   vm.runInContext(functions, c);
   c.toast = message => { c.message = message; };
@@ -380,4 +381,16 @@ assert.equal(app.store.addedSpiels.find(e=>e.id===lessonEvent).preparation,lesso
   while(timers.length) timers.shift()();
   assert.equal(nodes.get("sheet2").hidden,false,"A prior close timer must not hide a reopened dialog");
 }
+app = launch();
+app.auth.session = "local";
+app.auth.profile = { name:"Pat Lee", role:"Skip", exp:"First season", clubId:null };
+app.refreshStore();
+app.navigator.language = "en-CA";
+assert.equal(app.homeStop(), null);
+app.store.visits["eau-claire-curling-club"] = [{ date:"2026-12-05", note:"", at:1 }];
+assert.equal(app.usesMiles(), false, "Canadian locale with no home club stays on kilometres after a US visit");
+assert.equal(app.seasonMapStats(app.mapStops()).distanceLabel, "KM");
+app.navigator.language = "en-US";
+assert.equal(app.usesMiles(), true);
+assert.equal(app.seasonMapStats(app.mapStops()).distanceLabel, "MI");
 console.log("verify-record-recovery: draft reload, correction, rating, ownership, safe deletion, merge, validation, storage failure, account isolation and dialog focus passed");

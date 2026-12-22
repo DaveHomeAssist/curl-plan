@@ -1818,8 +1818,6 @@ function localeUsesMiles(){
 function usesMiles(){
   var home = homeStop();
   if(home) return !!home.dir;
-  if(mapStops().some(function(s){ return !!s.dir; })) return true;
-  if(visitedStops().some(function(v){ var st = stop(v.id); return !!(st && st.dir); })) return true;
   return localeUsesMiles();
 }
 function stopVisitSubtitle(st){

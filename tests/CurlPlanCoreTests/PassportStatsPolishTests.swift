@@ -89,5 +89,9 @@ final class PassportStatsPolishTests: XCTestCase {
         XCTAssertNil(store.homeStop())
         XCTAssertTrue(store.usesMiles(locale: Locale(identifier: "en_US")))
         XCTAssertFalse(store.usesMiles(locale: Locale(identifier: "en_CA")))
+        store.addVisit("eau-claire-curling-club", date: "2026-12-05", note: "")
+        XCTAssertFalse(store.usesMiles(locale: Locale(identifier: "en_CA")),
+                       "A Canadian-locale season with no home club stays on kilometres after a US visit")
+        XCTAssertTrue(store.usesMiles(locale: Locale(identifier: "en_US")))
     }
 }
