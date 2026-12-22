@@ -68,13 +68,13 @@ final class AccountSyncTests: XCTestCase {
 
     func testProfileMergeTakesTheChangedSideAndPrefersThisDeviceOnConflict() {
         let base = AccountSeasonProfile(device: pat)
-        var local = base; local.name = "Pat Lee"
+        var local = base; local.name = "Alex Curler"
         var remote = base; remote.name = "Sam Ortiz"; remote.role = "Lead"
         XCTAssertEqual(SeasonMerge.profile(base: base, local: base, remote: remote).name, "Sam Ortiz")
-        XCTAssertEqual(SeasonMerge.profile(base: base, local: local, remote: base).name, "Pat Lee")
-        XCTAssertEqual(SeasonMerge.profile(base: base, local: local, remote: remote).name, "Pat Lee",
+        XCTAssertEqual(SeasonMerge.profile(base: base, local: local, remote: base).name, "Alex Curler")
+        XCTAssertEqual(SeasonMerge.profile(base: base, local: local, remote: remote).name, "Alex Curler",
                        "When both devices edit the profile, this device wins")
-        XCTAssertEqual(SeasonMerge.profile(base: nil, local: local, remote: remote).name, "Pat Lee")
+        XCTAssertEqual(SeasonMerge.profile(base: nil, local: local, remote: remote).name, "Alex Curler")
     }
 
     func testMergeFromEmptyBaseIsAUnion() {
