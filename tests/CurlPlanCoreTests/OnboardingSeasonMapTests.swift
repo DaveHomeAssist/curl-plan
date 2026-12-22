@@ -192,10 +192,17 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertFalse(store.isFollowing("kelowna"), "Club follows do not leak into the curler graph")
 
         let before = store.clubReviews(kelowna).count
+        XCTAssertFalse(store.saveReview("kelowna", draft: ReviewDraft()), "Empty untouched review stays unpublished")
+        XCTAssertTrue(store.reviews("kelowna").isEmpty)
         store.addStopReview("kelowna", stars: 4, note: "Great ice")
         let reviews = store.clubReviews(kelowna)
         XCTAssertEqual(reviews.count, before + 1)
         XCTAssertNotNil(reviews.first?.local, "Your local review comes first")
         XCTAssertEqual(reviews.first?.stars, 4)
+
+        XCTAssertTrue(store.saveReview("kelowna", draft: ReviewDraft(stars: 5, note: "Rewritten")))
+        XCTAssertEqual(store.reviews("kelowna").count, 1, "One review per user per club")
+        XCTAssertEqual(store.reviews("kelowna").first?.note, "Rewritten")
+        XCTAssertEqual(store.clubReviews(kelowna).count, before + 1)
     }
 }

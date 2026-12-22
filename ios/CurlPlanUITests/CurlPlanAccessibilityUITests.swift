@@ -21,10 +21,16 @@ final class CurlPlanAccessibilityUITests: XCTestCase {
         let app = XCUIApplication(); app.launch()
         app.open(URL(string: "curlplan://stop/kelowna")!)
         XCTAssertTrue(app.buttons["Log visit"].waitForExistence(timeout: 8))
-        for title in ["Log visit", "Ice read", "Write review"] {
+        for title in ["Log visit", "Ice read"] {
             XCTAssertGreaterThanOrEqual(app.buttons[title].frame.height, 44)
             XCTAssertTrue(app.buttons[title].isHittable)
         }
+        app.buttons["curlplan.club.tab.community"].tap()
+        let review = app.buttons["curlplan.club.review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertTrue(["Write a review", "Edit your review"].contains(review.label))
+        XCTAssertGreaterThanOrEqual(review.frame.height, 44)
+        XCTAssertTrue(review.isHittable)
         let proof = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         proof.name = "A32-contribution-targets"; proof.lifetime = .keepAlways; add(proof)
     }

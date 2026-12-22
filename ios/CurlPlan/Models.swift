@@ -365,7 +365,27 @@ struct EventDraft: Codable, Hashable {
     var timeZone = TimeZone.current.identifier
 }
 
-struct ReviewDraft: Codable, Hashable { var stars = 5; var note = "" }
+struct ReviewDraft: Codable, Hashable {
+    var stars = 5
+    var note = ""
+    /// True after the curler taps a star. A new review needs this or some text.
+    var starsTouched = false
+
+    init(stars: Int = 5, note: String = "", starsTouched: Bool = false) {
+        self.stars = stars
+        self.note = note
+        self.starsTouched = starsTouched
+    }
+
+    enum CodingKeys: String, CodingKey { case stars, note, starsTouched }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        stars = try c.decodeIfPresent(Int.self, forKey: .stars) ?? 5
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        starsTouched = try c.decodeIfPresent(Bool.self, forKey: .starsTouched) ?? false
+    }
+}
 struct Message: Identifiable, Codable, Hashable { var id = UUID(); let from: String; let text: String; let at: Double }
 
 // MARK: - Identity
@@ -1025,6 +1045,19 @@ final class Store: ObservableObject {
     func iceReads(_ stopID: String) -> [IceReadEntry] { state.iceReads[stopID] ?? [] }
     func reviews(_ stopID: String) -> [ReviewEntry] { state.reviews[stopID] ?? [] }
 
+    /// The signed-in curler's local review of this club, if one exists.
+    func myReview(_ stopID: String) -> ReviewEntry? {
+        reviews(stopID).max(by: { $0.at < $1.at })
+    }
+
+    /// A new review needs a star tap or some text. Editing an existing review may keep its rating.
+    func reviewCanPublish(_ draft: ReviewDraft, updatingExisting: Bool) -> Bool {
+        guard (1...5).contains(draft.stars) else { return false }
+        if updatingExisting { return true }
+        let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return draft.starsTouched || !note.isEmpty
+    }
+
     func contributionDraftKey(_ stopID: String, kind: String) -> String { kind + ":" + stopID }
 
     func saveContributionDraft(_ stopID: String, kind: String, draft: ContributionDraft) {
@@ -1048,7 +1081,7 @@ final class Store: ObservableObject {
         discardContributionDraft(stopID, kind: "ice")
     }
     func addStopReview(_ stopID: String, stars: Int, note: String) {
-        state.reviews[stopID, default: []].insert(ReviewEntry(stars: max(1, min(5, stars)), note: note, at: Store.now()), at: 0)
+        _ = saveReview(stopID, draft: ReviewDraft(stars: max(1, min(5, stars)), note: note, starsTouched: true))
     }
 
     func reviewDraftKey(_ stopID: String, editingID: UUID? = nil) -> String {
@@ -1068,16 +1101,29 @@ final class Store: ObservableObject {
     @discardableResult
     func saveReview(_ stopID: String, draft: ReviewDraft, editingID: UUID? = nil) -> Bool {
         guard currentUser() != nil, stop(stopID) != nil, (1...5).contains(draft.stars) else { return false }
-        let existing = editingID.flatMap { id in reviews(stopID).first { $0.id == id } }
-        if editingID != nil && existing == nil { return false }
+        let existing: ReviewEntry?
+        if let editingID {
+            existing = reviews(stopID).first { $0.id == editingID }
+            if existing == nil { return false }
+        } else {
+            existing = myReview(stopID)
+        }
+        let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard reviewCanPublish(ReviewDraft(stars: draft.stars, note: note, starsTouched: draft.starsTouched),
+                               updatingExisting: existing != nil) else { return false }
         let review = ReviewEntry(id: existing?.id ?? UUID(), stars: draft.stars,
-                                 note: draft.note.trimmingCharacters(in: .whitespacesAndNewlines),
+                                 note: note,
                                  at: max(Store.now(), (existing?.at ?? 0).nextUp))
         var next = state
-        if let index = next.reviews[stopID]?.firstIndex(where: { $0.id == review.id }) {
-            next.reviews[stopID]?[index] = review
-        } else { next.reviews[stopID, default: []].insert(review, at: 0) }
+        let previous = next.reviews[stopID] ?? []
+        for extra in previous where extra.id != review.id {
+            next.tombstones["reviews", default: [:]][extra.id.uuidString] = max(Store.now(), extra.at)
+            next.reviewDrafts.removeValue(forKey: reviewDraftKey(stopID, editingID: extra.id))
+        }
+        next.reviews[stopID] = [review]
         next.reviewDrafts.removeValue(forKey: reviewDraftKey(stopID, editingID: editingID))
+        if let existing { next.reviewDrafts.removeValue(forKey: reviewDraftKey(stopID, editingID: existing.id)) }
+        next.reviewDrafts.removeValue(forKey: reviewDraftKey(stopID))
         state = next
         return true
     }
