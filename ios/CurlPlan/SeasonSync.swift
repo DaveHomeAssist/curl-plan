@@ -230,7 +230,11 @@ final class AccountSync: ObservableObject {
             let current = store.state
             store.applySyncedState(current == local ? merged : SeasonMerge.merge(base: local, local: current, remote: merged),
                                    accountID: accountID)
-            store.applySyncedProfile(mergedProfile, accountID: accountID)
+            let currentProfile = store.seasonPayload().profile
+            let appliedProfile = currentProfile == payload.profile
+                ? mergedProfile
+                : SeasonMerge.profile(base: payload.profile, local: currentProfile, remote: mergedProfile)
+            store.applySyncedProfile(appliedProfile, accountID: accountID)
             return
         }
         throw AccountAPIError(status: 409, code: "VERSION_CONFLICT",

@@ -610,8 +610,10 @@ final class Store: ObservableObject {
     }
 
     /// Apply a merged account profile after sync without touching season records.
+    /// Unchanged profiles are left alone so `@Published` auth does not retrigger sync.
     func applySyncedProfile(_ profile: AccountSeasonProfile, accountID: String) {
         guard backendAccountID == accountID, let device = profile.device else { return }
+        guard auth.profile != device else { return }
         auth.profile = device
         refreshIdentityFromProfile()
     }

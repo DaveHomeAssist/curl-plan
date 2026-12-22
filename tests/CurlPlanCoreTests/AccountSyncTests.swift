@@ -265,6 +265,60 @@ final class AccountSyncTests: XCTestCase {
         XCTAssertNil(runtime.activeSession)
         XCTAssertEqual(store.visits("kelowna").count, 1, "Nothing on the device is thrown away")
     }
+
+    func testApplyingAnUnchangedSyncedProfileDoesNotRewriteAuth() throws {
+        let store = Store()
+        try store.enterBackendAccount(accountID: "acct-1", device: pat)
+        let before = store.deviceProfile
+        store.applySyncedProfile(AccountSeasonProfile(device: pat), accountID: "acct-1")
+        XCTAssertEqual(store.deviceProfile, before)
+        XCTAssertTrue(store.updateProfile(DeviceProfile(name: "Sam Ortiz", role: "Lead", exp: "First season",
+                                                        clubId: "duluth-curling-club")))
+        store.applySyncedProfile(AccountSeasonProfile(device: pat), accountID: "acct-1")
+        XCTAssertEqual(store.deviceProfile?.name, "Pat Lee", "A different merged profile still applies")
+    }
+
+    func testIdleAccountSyncDoesNotKeepFetchingAfterASuccessfulSync() async throws {
+        let server = FakeSeasonServer()
+        let runtime = AccountRuntime(baseURL: URL(string: "http://127.0.0.1:9")!, defaults: freshDefaults(),
+                                     loader: server, vault: MemorySessionVault())
+        let store = Store()
+        let sync = AccountSync(store: store, runtime: runtime)
+        _ = await runtime.createAccount(handle: "pat", password: "pebble-pass-1",
+                                        season: AccountSeasonPayload(profile: AccountSeasonProfile(device: pat)))
+        let id = try XCTUnwrap(runtime.activeSession?.accountID)
+        try store.enterBackendAccount(accountID: id, device: pat)
+        sync.start(debounce: 0.05)
+        try await Task.sleep(nanoseconds: 250_000_000)
+        let fetches = server.seasonFetches
+        XCTAssertGreaterThan(fetches, 0)
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertEqual(server.seasonFetches, fetches, "A successful sync must not schedule another one")
+        XCTAssertFalse(sync.hasUnsyncedChanges(id))
+    }
+
+    func testProfileEditsMadeDuringSyncAreKept() async throws {
+        let server = FakeSeasonServer()
+        let runtime = AccountRuntime(baseURL: URL(string: "http://127.0.0.1:9")!, defaults: freshDefaults(),
+                                     loader: server, vault: MemorySessionVault())
+        let store = Store()
+        let sync = AccountSync(store: store, runtime: runtime)
+        _ = await runtime.createAccount(handle: "pat", password: "pebble-pass-1",
+                                        season: AccountSeasonPayload(profile: AccountSeasonProfile(device: pat)))
+        let id = try XCTUnwrap(runtime.activeSession?.accountID)
+        try store.enterBackendAccount(accountID: id, device: pat)
+        await sync.syncNow()
+        server.fetchDelayNanoseconds = 200_000_000
+        async let syncing: Void = sync.syncNow()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertTrue(store.updateProfile(DeviceProfile(name: "Sam Ortiz", role: "Lead", exp: "First season",
+                                                        clubId: "duluth-curling-club")))
+        await syncing
+        XCTAssertEqual(store.deviceProfile?.name, "Sam Ortiz", "An edit made while sync was in flight must survive")
+        XCTAssertEqual(store.homeStop()?.id, "duluth-curling-club")
+        await sync.syncNow()
+        XCTAssertEqual(server.season?.body.profile.name, "Sam Ortiz")
+    }
 }
 
 /// In-memory stand-in for services/account-backend: accounts, sessions and one season
@@ -276,6 +330,8 @@ final class FakeSeasonServer: AccountHTTPDataLoading {
     private(set) var seasons: [String: AccountSeasonDocument] = [:]
     private var counter = 0
     var season: AccountSeasonDocument? { seasons.values.first }
+    var seasonFetches = 0
+    var fetchDelayNanoseconds: UInt64 = 0
 
     func revokeAll() { sessions.removeAll() }
 
@@ -326,6 +382,8 @@ final class FakeSeasonServer: AccountHTTPDataLoading {
             seasons[accountID] = doc
             return try reply(201, doc)
         case ("GET", "/v1/me/season"):
+            seasonFetches += 1
+            if fetchDelayNanoseconds > 0 { try await Task.sleep(nanoseconds: fetchDelayNanoseconds) }
             guard let doc = seasons[accountID] else { return try fail(404, "SEASON_MISSING") }
             return try reply(200, doc)
         case ("POST", "/v1/me/season/changes"):
