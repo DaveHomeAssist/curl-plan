@@ -106,7 +106,7 @@ final class CurlPlanScreenshotUITests: XCTestCase {
 
         try showPassport()
         tap(app.buttons["Open settings"], "Open settings")
-        XCTAssertTrue(app.staticTexts["Appearance"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 8))
         try save(review: review("10-settings.png"), store: nil)
         tap(app.buttons["Close settings"], "Close settings")
         XCTAssertTrue(app.buttons["Open settings"].waitForExistence(timeout: 8))
@@ -138,6 +138,9 @@ final class CurlPlanScreenshotUITests: XCTestCase {
         try showPassport()
         tap(app.buttons["Open settings"], "Open settings")
         tap(app.buttons["Sign out"], "Sign out")
+        let alert = app.alerts["Sign out?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        tap(alert.buttons["Sign out"], "Confirm sign out")
     }
 
     private func tab(_ title: String) -> XCUIElement {

@@ -31,6 +31,7 @@ const CAPABILITIES = [
   { name: "Spiel registration unified (spielId)", web: ["spielById(p.spielId)"],             ios: ["spielId", "func spielStatus("] },
   { name: "Credential-free demo gate",        web: ["Demo only.", 'data-action="auth-demo"'], ios: ["Demo only.", "func exploreDemo("] },
   { name: "Personalized Passport / derived stats", web: ["function derivedStats(", "function visitedStops("], ios: ["func derivedStats(", "func visitedStops("] },
+  { name: "Passport stats polish (win dash, headline, miles, city)", web: ["function passportWinLabel(", "function passportHeadlineAccent(", "function usesMiles(", "function stopVisitSubtitle(", "function stopSheetPlace("], ios: ["func passportWinLabel(", "func passportHeadlineAccent(", "func usesMiles(", "func stopVisitSubtitle(", "func stopSheetPlace("] },
   { name: "Functional search (Locker+Roster)", web: ["function lockerPosts(", "function rosterRows("], ios: ["func postMatches(", "SearchField"] },
   { name: "Create spiel / curler",            web: ["function submitNewSpiel(", "function submitNewCurler("], ios: ["func addSpiel(", "func addCurler(", "NewSpielSheet", "NewCurlerSheet"] },
   { name: "Following / Discover filter",       web: ["lockerTab", 'data-action="locker-tab"'], ios: ["lockerTab", "enum LockerTab"] },
@@ -49,6 +50,9 @@ const CAPABILITIES = [
   { name: "Club share payload + web fallback", web: ["function clubSharePayload(", "function clubShareURL(", "Share club link"],
     ios: ["enum ClubShare", "SharePreview", "Share club link"] },
   { name: "Demo state scoping",               web: ["storeKey(", "curlplan-hifi-state-v1"],  ios: ["stateKey", "cp.state.v2"] },
+  { name: "Settings profile edit and sign-out confirmation",
+    web: ["function updateProfile(", "function confirmSignOut(", "Your local season data remains on this device.", "<h2>Settings</h2>"],
+    ios: ["func updateProfile(", "Your local season data remains on this device.", "Text(\"Settings\")"] },
 ];
 
 let failed = 0;

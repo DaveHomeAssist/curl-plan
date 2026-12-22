@@ -45,6 +45,13 @@ enum SeasonMerge {
         return local
     }
 
+    /// Profile is a single last-write value. Unchanged sides take the other device;
+    /// when both edited, this device wins — the same rule as season records.
+    static func profile(base: AccountSeasonProfile?, local: AccountSeasonProfile,
+                        remote: AccountSeasonProfile) -> AccountSeasonProfile {
+        value(base, local, remote) ?? local
+    }
+
     static func map<K: Hashable, V: Equatable>(_ base: [K: V], _ local: [K: V], _ remote: [K: V]) -> [K: V] {
         var out: [K: V] = [:]
         for key in Set(base.keys).union(local.keys).union(remote.keys) {
@@ -130,6 +137,11 @@ final class AccountSync: ObservableObject {
             .debounce(for: .seconds(debounce), scheduler: RunLoop.main)
             .sink { [weak self] _ in Task { await self?.syncNow() } }
             .store(in: &cancellables)
+        store.$auth
+            .dropFirst()
+            .debounce(for: .seconds(debounce), scheduler: RunLoop.main)
+            .sink { [weak self] _ in Task { await self?.syncNow() } }
+            .store(in: &cancellables)
         Task { await syncNow() }
     }
 
@@ -141,7 +153,8 @@ final class AccountSync: ObservableObject {
 
     func hasUnsyncedChanges(_ accountID: String) -> Bool {
         guard store.backendAccountID == accountID else { return false }
-        return loadBase(accountID) != store.state
+        if loadBase(accountID) != store.state { return true }
+        return loadProfileBase(accountID) != store.seasonPayload().profile
     }
 
     /// Sign out of the account. If the server already has every change, the cached copy
@@ -195,11 +208,15 @@ final class AccountSync: ObservableObject {
             guard let remote = try await runtime.fetchSeason() else {
                 let document = try await runtime.importSeason(payload)
                 saveBase(document.body.state, accountID)
+                saveProfileBase(document.body.profile, accountID)
                 return
             }
             let merged = SeasonMerge.merge(base: loadBase(accountID) ?? AppState(), local: local, remote: remote.body.state)
+            let mergedProfile = SeasonMerge.profile(base: loadProfileBase(accountID),
+                                                    local: payload.profile, remote: remote.body.profile)
             var next = payload
             next.state = merged
+            next.profile = mergedProfile
             if next != remote.body {
                 do {
                     _ = try await runtime.pushSeason(baseVersion: remote.version, body: next)
@@ -208,10 +225,16 @@ final class AccountSync: ObservableObject {
                 }
             }
             saveBase(merged, accountID)
+            saveProfileBase(mergedProfile, accountID)
             // Edits made while the request was out are replayed on top of the merge.
             let current = store.state
             store.applySyncedState(current == local ? merged : SeasonMerge.merge(base: local, local: current, remote: merged),
                                    accountID: accountID)
+            let currentProfile = store.seasonPayload().profile
+            let appliedProfile = currentProfile == payload.profile
+                ? mergedProfile
+                : SeasonMerge.profile(base: payload.profile, local: currentProfile, remote: mergedProfile)
+            store.applySyncedProfile(appliedProfile, accountID: accountID)
             return
         }
         throw AccountAPIError(status: 409, code: "VERSION_CONFLICT",
@@ -220,11 +243,21 @@ final class AccountSync: ObservableObject {
 
     // The season as of the last sync, per account.
     private func baseKey(_ id: String) -> String { "cp.sync.base:" + id }
+    private func profileBaseKey(_ id: String) -> String { "cp.sync.base.profile:" + id }
     private func loadBase(_ id: String) -> AppState? {
         Store.defaults.data(forKey: baseKey(id)).flatMap { try? JSONDecoder().decode(AppState.self, from: $0) }
     }
     private func saveBase(_ state: AppState, _ id: String) {
         if let data = try? JSONEncoder().encode(state) { Store.defaults.set(data, forKey: baseKey(id)) }
     }
-    func clearBase(_ id: String) { Store.defaults.removeObject(forKey: baseKey(id)) }
+    private func loadProfileBase(_ id: String) -> AccountSeasonProfile? {
+        Store.defaults.data(forKey: profileBaseKey(id)).flatMap { try? JSONDecoder().decode(AccountSeasonProfile.self, from: $0) }
+    }
+    private func saveProfileBase(_ profile: AccountSeasonProfile, _ id: String) {
+        if let data = try? JSONEncoder().encode(profile) { Store.defaults.set(data, forKey: profileBaseKey(id)) }
+    }
+    func clearBase(_ id: String) {
+        Store.defaults.removeObject(forKey: baseKey(id))
+        Store.defaults.removeObject(forKey: profileBaseKey(id))
+    }
 }

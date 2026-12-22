@@ -439,10 +439,11 @@ struct StarsRow: View {
 struct StarPicker: View {
     @EnvironmentObject var settings: AppSettings
     @Binding var rating: Int
+    var onPick: (() -> Void)? = nil
     var body: some View {
         HStack(spacing: 4) {
             ForEach(1...5, id: \.self) { i in
-                Button { rating = i } label: {
+                Button { rating = i; onPick?() } label: {
                     Text("★")
                         .font(.system(size: 26))
                         .frame(width: 44, height: 44)
@@ -463,6 +464,7 @@ struct CPTextArea: View {
     @Binding var text: String
     var placeholder: String = ""
     var minHeight: CGFloat = 74
+    var dimPlaceholder: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -473,7 +475,7 @@ struct CPTextArea: View {
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(placeholder)
-                        .font(.grotesk(15)).foregroundStyle(settings.muted)
+                        .font(.grotesk(15)).foregroundStyle(settings.muted.opacity(dimPlaceholder ? 0.55 : 1))
                         .padding(.vertical, 11).padding(.horizontal, 13)
                         .accessibilityHidden(true)
                 }

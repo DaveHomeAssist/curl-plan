@@ -160,6 +160,7 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertEqual(stats.clubs, 5)
         XCTAssertEqual(stats.regions, 3)
         XCTAssertEqual(stats.regionLabel, "PROV")
+        XCTAssertEqual(stats.distanceLabel, "KM")
         XCTAssertTrue(stats.km.hasSuffix("k"), "Winnipeg to Kamloops is well over 1,000 km")
     }
 
@@ -172,6 +173,7 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertEqual(store.mapStops().map(\.id), ["rocket-city-curling-club", "vernon", "winnipeg"],
                        "Home, then first-visit order")
         XCTAssertEqual(store.seasonMapStats(store.mapStops()).regionLabel, "STATES")
+        XCTAssertEqual(store.seasonMapStats(store.mapStops()).distanceLabel, "MI")
     }
 
     func testRecordWins() throws {
@@ -192,10 +194,39 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertFalse(store.isFollowing("kelowna"), "Club follows do not leak into the curler graph")
 
         let before = store.clubReviews(kelowna).count
+        XCTAssertFalse(store.saveReview("kelowna", draft: ReviewDraft()), "Empty untouched review stays unpublished")
+        XCTAssertTrue(store.reviews("kelowna").isEmpty)
         store.addStopReview("kelowna", stars: 4, note: "Great ice")
         let reviews = store.clubReviews(kelowna)
         XCTAssertEqual(reviews.count, before + 1)
         XCTAssertNotNil(reviews.first?.local, "Your local review comes first")
         XCTAssertEqual(reviews.first?.stars, 4)
+
+        XCTAssertTrue(store.saveReview("kelowna", draft: ReviewDraft(stars: 5, note: "Rewritten")))
+        XCTAssertEqual(store.reviews("kelowna").count, 1, "One review per user per club")
+        XCTAssertEqual(store.reviews("kelowna").first?.note, "Rewritten")
+        XCTAssertEqual(store.clubReviews(kelowna).count, before + 1)
+    }
+
+    func testProfileEditPersistsAndLeavesSeasonRecordsAlone() throws {
+        let store = Store()
+        store.startLocalSeason(DeviceProfile(name: "Pat Lee", role: "Vice", exp: "Veteran",
+                                             clubId: "rocket-city-curling-club"))
+        store.addVisit("rocket-city-curling-club", date: "2026-12-05", note: "League night")
+        let records = store.state
+        XCTAssertFalse(store.updateProfile(DeviceProfile(name: "", role: "Skip", exp: "Veteran", clubId: nil)))
+        XCTAssertTrue(store.updateProfile(DeviceProfile(name: "Sam Ortiz", role: "Lead", exp: "First season",
+                                                        clubId: "duluth-curling-club")))
+        XCTAssertEqual(store.me.name, "Sam Ortiz")
+        XCTAssertEqual(store.homeStop()?.id, "duluth-curling-club")
+        XCTAssertEqual(store.state, records)
+        let reopened = Store()
+        XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz")
+        XCTAssertEqual(reopened.visits("rocket-city-curling-club").first?.note, "League night")
+        reopened.signOut()
+        XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz")
+        let resumed = Store()
+        resumed.startLocalSeason(try XCTUnwrap(resumed.deviceProfile), fresh: false)
+        XCTAssertEqual(resumed.visits("rocket-city-curling-club").count, 1, "Sign-out leaves the local season on the device")
     }
 }

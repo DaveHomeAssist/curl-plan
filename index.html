@@ -422,6 +422,8 @@ body{
   background-size:5px 5px; background-repeat:no-repeat;
 }
 .field textarea{ resize:vertical; min-height:74px; line-height:1.4; }
+.field textarea.review-note::placeholder{ color:var(--muted); opacity:.55; }
+.b.solid:disabled{ opacity:.5; cursor:default; }
 .field.split{ display:flex; gap:10px; }
 .field.split > div{ flex:1; }
 .stars-pick{ display:flex; gap:4px; }
@@ -761,9 +763,36 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textar
         <button type="button" class="toggle" id="toggle-pebble" aria-label="Toggle pebble texture"></button>
       </div>
       <button class="pill-btn ghost" data-action="backup">Backup and restore</button>
+      <div class="set-row" id="profile-row" hidden>
+        <div class="k">Profile<small id="profile-meta">NAME, POSITION, HOME CLUB</small></div>
+        <button type="button" class="pill-btn ghost" data-action="edit-profile">Edit profile</button>
+      </div>
+      <div id="profile-edit" hidden>
+        <label for="profile-name" class="ob-lab" style="margin-top:8px;">Name on your passport</label>
+        <input id="profile-name" class="ob-input" style="margin-top:8px;" type="text" autocomplete="name" maxlength="60" placeholder="Your name">
+        <div class="ob-lab" id="profile-pos-lab" style="margin:16px 0 8px;">Position</div>
+        <div class="seg" id="profile-role" role="radiogroup" aria-labelledby="profile-pos-lab"></div>
+        <div class="ob-lab" id="profile-exp-lab" style="margin:16px 0 8px;">Time on the ice</div>
+        <div class="seg" id="profile-exp" role="radiogroup" aria-labelledby="profile-exp-lab"></div>
+        <label for="profile-q" class="ob-lab" style="margin-top:16px;">Home club</label>
+        <input id="profile-q" class="ob-input" style="margin-top:8px;" type="search" autocomplete="off" placeholder="Club, city, or state">
+        <div id="profile-clubs"></div>
+        <button type="button" class="ob-link" data-action="profile-no-club">No home club yet</button>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="button" class="pill-btn" data-action="save-profile">Save profile</button>
+          <button type="button" class="pill-btn ghost" data-action="cancel-profile">Cancel</button>
+        </div>
+      </div>
       <div class="set-row">
         <div class="k">Account<small id="acct-meta">—</small></div>
         <button type="button" class="pill-btn ghost" data-action="signout">Sign out</button>
+      </div>
+      <div id="signout-confirm" hidden>
+        <p class="sub" id="signout-copy">Your local season data remains on this device.</p>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="pill-btn" data-action="signout-confirm">Sign out now</button>
+          <button type="button" class="pill-btn ghost" data-action="signout-cancel">Cancel</button>
+        </div>
       </div>
     </div>
 
@@ -1800,6 +1829,41 @@ function derivedStats(){
   return { clubs:clubIds.length, prov:Object.keys(provs).length, games:games,
     win:games ? Math.round(wins * 100 / games) : 0 };
 }
+function passportWinLabel(stats){
+  stats = stats || derivedStats();
+  return stats.games ? (stats.win + "%") : "—";
+}
+function passportHeadlineAccent(stats){
+  var clubs = (stats || derivedStats()).clubs;
+  if(clubs <= 0) return "this season";
+  if(clubs === 1) return "first club";
+  return "coast to coast";
+}
+function localeUsesMiles(){
+  var lang = "";
+  try { lang = (typeof navigator !== "undefined" && navigator.language) ? String(navigator.language) : ""; } catch (e) {}
+  return /(^|[-_])US$/i.test(lang);
+}
+function usesMiles(){
+  var home = homeStop();
+  if(home) return !!home.dir;
+  return localeUsesMiles();
+}
+function stopVisitSubtitle(st){
+  var place = st.city ? st.city : st.club;
+  return st.prov ? (st.prov + " · " + place) : place;
+}
+function stopSheetPlace(st){
+  if(st.city){
+    var line = st.city + (st.prov ? ", " + st.prov : "");
+    if(st.dates) line += " · " + st.dates;
+    return line.toUpperCase();
+  }
+  return (st.club + (st.dates ? " · " + st.dates : "")).toUpperCase();
+}
+function formatDistance(value){
+  return value >= 1000 ? (value / 1000).toFixed(1) + "k" : String(Math.round(value));
+}
 /* a signed-in, non-demo user — the demo session and signed-out both use seed chrome */
 function isRealAccount(){ var u = currentUser(); return !!(u && !u.demo); }
 /* stops the user has actually logged a visit at, newest visit first */
@@ -1871,6 +1935,21 @@ function activeMe(){
 }
 function refreshMe(){ me = activeMe(); }
 function signOut(){ auth.session = null; saveAuth(); }
+function updateProfile(raw){
+  var u = currentUser();
+  if(!u || !u.local) return false;
+  var profile = cleanProfile(raw);
+  if(!profile) return false;
+  auth.profile = profile;
+  saveAuth();
+  refreshMe();
+  return true;
+}
+function confirmSignOut(){
+  signOut(); closeSettings(); refreshStore(); refreshMe(); resetOnboarding();
+  state.tab = "passport"; state.stack = [];
+  render(); syncHash("replace"); toast("Signed out");
+}
 /* the curling season turns over in late summer: Dec 2026 is "2026–27" */
 function seasonLabel(d){
   d = d || new Date();
@@ -2352,7 +2431,7 @@ function viewPassport(){
     var st = stop(v.id);
     return '<div class="card tile row" role="button" tabindex="0" data-action="stop" data-id="' + esc(st.id) + '">' +
       '<span class="code">' + esc(st.code) + '</span><div style="flex:1; min-width:0;"><div class="title">' + esc(st.name) + '</div>' +
-      '<div class="sub">' + esc(st.prov) + ' · ' + esc(st.club) + '</div></div>' +
+      '<div class="sub">' + esc(stopVisitSubtitle(st)) + '</div></div>' +
       '<span class="score">' + v.count + (v.count === 1 ? ' visit' : ' visits') + '</span></div>';
   }).join("") : '<div class="card tile">No visits logged yet — open a sample club and choose Log visit.</div>';
   var samples = recentStops.filter(function(id){ return !mine.some(function(v){ return v.id === id; }); });
@@ -2383,14 +2462,14 @@ function viewPassport(){
       '<div>' +
         '<div class="eyebrow">Your device log</div>' +
         '<h1 class="serif" style="font-size:34px; line-height:1.04; color:var(--ink); margin:3px 0 0;">On the ice, ' +
-          '<span class="ital accent-deep">coast to coast</span></h1>' +
+          '<span class="ital accent-deep">' + esc(passportHeadlineAccent(s)) + '</span></h1>' +
       '</div>' +
       '<p style="color:var(--muted);">Totals reflect your saved visits and results on this device. Sample club records are separate.</p>' +
       '<div class="card telemetry">' +
         '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
         '<div class="cell"><div class="num">' + s.prov + '</div><div class="lab">PROV</div></div><div class="vline"></div>' +
         '<div class="cell"><div class="num">' + s.games + '</div><div class="lab">GAMES</div></div><div class="vline"></div>' +
-        '<div class="cell"><div class="num accent">' + s.win + '<span style="font-size:14px;">%</span></div><div class="lab">WIN</div></div>' +
+        '<div class="cell"><div class="num accent">' + (s.games ? (s.win + '<span style="font-size:14px;">%</span>') : '—') + '</div><div class="lab">WIN</div></div>' +
       '</div>' +
       '<div class="map">' +
         '<svg viewBox="0 0 100 56" preserveAspectRatio="none">' +
@@ -2653,8 +2732,10 @@ function seasonMapStats(list){
     if(i) km += kmBetween(list[i - 1], s);
   });
   var anyUS = list.some(function(s){ return !!s.dir; });
+  var miles = usesMiles();
+  var distance = miles ? km * 0.621371 : km;
   return { clubs:list.length, regions:Object.keys(regions).length, regionLab:anyUS ? "STATES" : "PROV",
-    km:km >= 1000 ? (km / 1000).toFixed(1) + "k" : String(Math.round(km)), met:Object.keys(met).length };
+    km:formatDistance(distance), distanceLabel:miles ? "MI" : "KM", met:Object.keys(met).length };
 }
 function stopRecordWins(st){
   var m = String(st.record || "").match(/^(\d+)\s*[–-]\s*(\d+)$/);
@@ -2743,7 +2824,7 @@ function mapSummarySheet(list, real){
     '<div class="fmap-stats">' +
       '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
       '<div class="cell"><div class="num">' + s.regions + '</div><div class="lab">' + s.regionLab + '</div></div><div class="vline"></div>' +
-      '<div class="cell"><div class="num">' + s.km + '</div><div class="lab">KM</div></div><div class="vline"></div>' +
+      '<div class="cell"><div class="num">' + s.km + '</div><div class="lab">' + s.distanceLabel + '</div></div><div class="vline"></div>' +
       '<div class="cell"><div class="num accent">' + s.met + '</div><div class="lab">MET</div></div>' +
     '</div>' +
     '<div class="fmap-hint">' + (list.length
@@ -2759,7 +2840,7 @@ function mapStopSheet(st, list){
   var names = people.map(function(c){ return c.name.split(" ")[0]; });
   var peopleLabel = names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names[names.length - 1] : (names[0] || "No one logged here yet");
   var idx = list.indexOf(st);
-  var meta = "📍 " + st.club.toUpperCase() + (st.dates ? " · " + st.dates : (st.city ? " · " + st.city.toUpperCase() + ", " + st.prov : ""));
+  var meta = "📍 " + stopSheetPlace(st);
   var record = st.record && st.record !== "—" ? st.record : (visits ? visits + (visits === 1 ? " visit" : " visits") : "—");
   return '<div class="fmap-float fmap-sheet fmap-card" role="region" aria-label="' + esc(st.name) + '">' +
     '<div class="grab" aria-hidden="true"></div>' +
@@ -3075,7 +3156,7 @@ function viewStop(id){
           '<div class="sub" style="font-size:10px; margin-top:4px;">' + reviews.length + (reviews.length === 1 ? ' REVIEW' : ' REVIEWS') + '</div></div>' +
         '<div class="bars" aria-hidden="true">' + dist + '</div>' +
       '</div>' +
-      '<button type="button" class="b outline" data-action="add-review" data-id="' + esc(st.id) + '">Write a review</button>' +
+      '<button type="button" class="b outline" data-action="add-review" data-id="' + esc(st.id) + '">' + ((store.reviews[st.id] || []).length ? 'Edit your review' : 'Write a review') + '</button>' +
       (cards || '<div class="card" style="padding:14px; color:var(--muted); font:500 14px/1.45 \'Hanken Grotesk\';">No reviews of this club yet. Yours stays on this device.</div>') +
       (st.met.length ? '<div class="row" style="padding:2px;">' + avatarStack(st.met) +
         '<div style="flex:1;"><div style="font:700 13px \'Hanken Grotesk\'; color:var(--ink);">' + st.met.length + (st.met.length === 1 ? ' curler' : ' curlers') + ' you met here</div>' +
@@ -3285,6 +3366,49 @@ function syncSettings(){
   });
   el("toggle-pebble").classList.toggle("on", !!prefs.pebble);
 }
+var profileDraft = null;
+function profileMetaText(){
+  var p = auth.profile;
+  if(!p) return "NAME, POSITION, HOME CLUB";
+  var c = dirClub(p.clubId);
+  return (p.role + " · " + p.exp + " · " + (c ? c.name : "No home club yet")).toUpperCase();
+}
+function renderProfileEditor(){
+  var box = el("profile-edit");
+  if(!box || !profileDraft) return;
+  var name = el("profile-name"); if(name && name.value !== profileDraft.name) name.value = profileDraft.name;
+  var q = el("profile-q"); if(q && q.value !== profileDraft.q) q.value = profileDraft.q;
+  el("profile-role").innerHTML = POSITIONS.map(function(p){
+    var on = profileDraft.role === p;
+    return '<button type="button" data-action="profile-role" data-val="' + esc(p) + '"' + (on ? ' class="on"' : '') + '>' + esc(p) + '</button>';
+  }).join("");
+  el("profile-exp").innerHTML = EXPERIENCE.map(function(x){
+    var on = profileDraft.exp === x;
+    return '<button type="button" data-action="profile-exp" data-val="' + esc(x) + '"' + (on ? ' class="on"' : '') + '>' + esc(x) + '</button>';
+  }).join("");
+  var selected = dirClub(profileDraft.clubId);
+  var rest = searchClubs(profileDraft.q).filter(function(c){ return !selected || c.id !== selected.id; }).slice(0, selected ? 5 : 6);
+  var html = "";
+  if(selected){
+    html += '<button type="button" class="pill-btn ghost" style="margin-top:10px; width:100%; text-align:left;" data-action="profile-club" data-id="' + esc(selected.id) + '">' +
+      esc(selected.name) + ' · Home ice</button>';
+  }
+  html += rest.map(function(c){
+    return '<button type="button" class="pill-btn ghost" style="margin-top:8px; width:100%; text-align:left;" data-action="profile-club" data-id="' + esc(c.id) + '">' +
+      esc(c.name) + ' · ' + esc(c.city) + '</button>';
+  }).join("");
+  el("profile-clubs").innerHTML = html;
+}
+function setProfileEditor(open){
+  var box = el("profile-edit"), row = el("profile-row");
+  if(box) box.hidden = !open;
+  if(row) row.hidden = open || !(currentUser() && currentUser().local);
+  if(open) renderProfileEditor();
+}
+function setSignOutConfirm(open){
+  var box = el("signout-confirm");
+  if(box) box.hidden = !open;
+}
 function openSettings(trigger){
   if(activeEditor && !closeSheet()) return;
   var u = currentUser(), m = el("acct-meta");
@@ -3295,6 +3419,10 @@ function openSettings(trigger){
       : "Signed out";
     if(u && u.local) m.textContent = "This device · " + teamLabel(me.club, me.name);
   }
+  var meta = el("profile-meta"); if(meta) meta.textContent = profileMetaText();
+  profileDraft = null;
+  setProfileEditor(false);
+  setSignOutConfirm(false);
   openManagedSheet("sheet", "scrim", trigger);
 }
 function closeSettings(){
@@ -3317,6 +3445,7 @@ function toast(msg){
    Action sheet (compose / submissions / messaging)
    ============================================================ */
 var formStars = 0; // shared picker state — only one sheet is open at a time
+var formStarsTouched = false;
 
 function openSheet(html){
   if(!persistEditorDraft()) return false;
@@ -3341,14 +3470,30 @@ function starPicker(){
   }
   return '<div class="stars-pick" id="f-stars" role="group" aria-labelledby="f-stars-label">' + b + '</div>';
 }
-function setStars(n){
+function setStars(n, touched){
   formStars = n;
+  if(touched) formStarsTouched = true;
   var wrap = el("f-stars");
-  if(!wrap) return;
-  Array.prototype.forEach.call(wrap.children, function(btn, i){
+  if(wrap) Array.prototype.forEach.call(wrap.children, function(btn, i){
     btn.classList.toggle("on", (i + 1) <= n);
     btn.setAttribute("aria-pressed", String((i + 1) === n));
   });
+  updateReviewSaveState();
+}
+function myClubReview(stopId){
+  var list = store.reviews[stopId] || [];
+  if(!list.length) return null;
+  return list.slice().sort(function(a, b){ return (+b.at || 0) - (+a.at || 0); })[0];
+}
+function reviewCanPublish(){
+  if(!Number.isInteger(formStars) || formStars < 1 || formStars > 5) return false;
+  if(activeEditor && activeEditor.kind === "review" && activeEditor.id) return true;
+  return formStarsTouched || !!val("f-note");
+}
+function updateReviewSaveState(){
+  var btn = el("f-review-save");
+  if(!btn) return;
+  btn.disabled = !reviewCanPublish();
 }
 function fmtTime(at){
   try{ var d = new Date(at); var h = d.getHours(), m = d.getMinutes();
@@ -3388,6 +3533,7 @@ function persistEditorDraft(){
   if(!currentUser()) return false;
   var d = Object.assign({}, store.drafts[activeEditor.key] || {}, { type:activeEditor.type, stars:formStars });
   editorFields().forEach(function(k){ var n = el("f-" + k); if(n) d[k] = n.value; });
+  if(activeEditor.kind === "review") d.starsTouched = formStarsTouched;
   var next = Object.assign({}, store, { drafts:Object.assign({}, store.drafts) });
   if(activeEditor.kind === "event"){
     d.zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -3398,7 +3544,8 @@ function persistEditorDraft(){
 }
 function restoreEditorDraft(d){
   editorFields().forEach(function(k){ var n = el("f-" + k); if(n) n.value = d[k] || ""; });
-  setStars(d.stars || 5);
+  formStarsTouched = !!d.starsTouched || !!(activeEditor && activeEditor.kind === "review" && activeEditor.id);
+  setStars(d.stars || 5, false);
 }
 function discardEditorDraft(){
   if(!activeEditor || !window.confirm("Discard this draft? Published records stay unchanged.")) return;
@@ -3586,33 +3733,48 @@ function openReviewActions(stopId, id){
 }
 function openReview(stopId, editingId){
   var st = stop(stopId); if(!st || !currentUser()) return;
+  if(!editingId){
+    var mine = myClubReview(stopId);
+    if(mine) editingId = mine.id;
+  }
   var existing = (store.reviews[stopId] || []).find(function(r){ return r.id === editingId; });
   if(editingId && !existing) return;
   if(!persistEditorDraft()) return;
   activeEditor = null;
-  var key = editorKey("review", editingId, stopId), d = store.drafts[key] || existing || { stars:5, note:"" };
+  var key = editorKey("review", editingId, stopId), d = store.drafts[key] || existing || { stars:5, note:"", starsTouched:false };
   formStars = d.stars || 5;
+  formStarsTouched = !!d.starsTouched || !!editingId;
   if(!openSheet('<h2>' + (editingId ? 'Edit review' : 'Write a review') + '</h2><p class="sub">' + esc(st.name) + ' — saved on this device. Close keeps your draft.</p>' +
     '<div class="field"><label id="f-stars-label">Rating</label>' + starPicker() + '</div>' +
-    '<div class="field"><label for="f-note">Review</label><textarea id="f-note" placeholder="Great ice, friendly club, fast bar service."></textarea></div>' +
+    '<div class="field"><label for="f-note">Review</label><textarea id="f-note" class="review-note" placeholder="Great ice, friendly club, fast bar service."></textarea></div>' +
     '<div class="sheet-actions"><button class="b outline" data-action="close-sheet">Close</button>' +
-      '<button class="b solid" data-action="submit-review" data-id="' + esc(stopId) + '">Save review</button></div>' +
+      '<button class="b solid" id="f-review-save" data-action="submit-review" data-id="' + esc(stopId) + '">Save review</button></div>' +
       '<button class="b outline" data-action="discard-draft">Discard draft</button>')) return;
   activeEditor = { kind:"review", key:key, id:editingId || null, stopId:stopId };
   restoreEditorDraft(d);
+  updateReviewSaveState();
 }
 function submitReview(stopId){
   if(!currentUser() || !activeEditor || activeEditor.kind !== "review" || activeEditor.stopId !== stopId) return false;
-  var editingId = activeEditor.id, list = store.reviews[stopId] || [];
+  var list = store.reviews[stopId] || [];
+  var editingId = activeEditor.id;
+  if(!editingId){
+    var mine = myClubReview(stopId);
+    if(mine) editingId = mine.id;
+  }
   var existing = list.find(function(r){ return r.id === editingId; });
   if(editingId && !existing){ toast("This review no longer exists."); return false; }
-  if(!Number.isInteger(formStars) || formStars < 1 || formStars > 5) return false;
-  var review = { id:editingId || uid("review"), stars:formStars, note:val("f-note"), at:Math.max(Date.now(), (existing ? +existing.at || 0 : 0) + 1) };
-  var next = Object.assign({}, store, { reviews:Object.assign({}, store.reviews), drafts:Object.assign({}, store.drafts) });
-  next.reviews[stopId] = list.slice();
-  if(existing) next.reviews[stopId][list.findIndex(function(r){ return r.id === editingId; })] = review;
-  else next.reviews[stopId].unshift(review);
+  if(!reviewCanPublish()){ toast("Tap a star or add a note"); return false; }
+  var review = { id:(existing && existing.id) || uid("review"), stars:formStars, note:val("f-note"), at:Math.max(Date.now(), (existing ? +existing.at || 0 : 0) + 1) };
+  var next = Object.assign({}, store, { reviews:Object.assign({}, store.reviews), drafts:Object.assign({}, store.drafts), tombstones:Object.assign({}, store.tombstones) });
+  next.tombstones.reviews = Object.assign({}, next.tombstones.reviews);
+  list.forEach(function(r){
+    if(r.id !== review.id) next.tombstones.reviews[r.id] = Math.max(Date.now(), +r.at || 0);
+  });
+  next.reviews[stopId] = [review];
   delete next.drafts[activeEditor.key];
+  delete next.drafts[editorKey("review", review.id, stopId)];
+  delete next.drafts[editorKey("review", null, stopId)];
   if(!commitLocal(next)) return false;
   activeEditor = null; closeSheet(); render({keepScroll:true}); toast("Review saved on this device"); return true;
 }
@@ -4066,12 +4228,37 @@ el("screen").addEventListener("click", function(e){
       refreshStore(); refreshMe(); enterApp();
       break;
     }
-    case "signout": {
-      signOut(); closeSettings(); refreshStore(); refreshMe(); resetOnboarding();
-      state.tab = "passport"; state.stack = [];
-      render(); syncHash("replace"); toast("Signed out");
+    case "edit-profile": {
+      var p = auth.profile || {};
+      profileDraft = { name:p.name || "", role:p.role || "Skip", exp:p.exp || "A few years", clubId:p.clubId || null, q:(dirClub(p.clubId) || {}).name || "" };
+      setSignOutConfirm(false);
+      setProfileEditor(true);
+      var n = el("profile-name"); if(n) n.focus();
       break;
     }
+    case "cancel-profile": profileDraft = null; setProfileEditor(false); break;
+    case "profile-role": if(profileDraft){ profileDraft.role = t.getAttribute("data-val"); renderProfileEditor(); } break;
+    case "profile-exp": if(profileDraft){ profileDraft.exp = t.getAttribute("data-val"); renderProfileEditor(); } break;
+    case "profile-club": if(profileDraft){ profileDraft.clubId = id; profileDraft.q = (dirClub(id) || {}).name || ""; renderProfileEditor(); } break;
+    case "profile-no-club": if(profileDraft){ profileDraft.clubId = null; profileDraft.q = ""; renderProfileEditor(); } break;
+    case "save-profile": {
+      if(!profileDraft) break;
+      var nameField = el("profile-name"); if(nameField) profileDraft.name = nameField.value;
+      if(!updateProfile(profileDraft)){ toast("Add the name for your passport"); var nf = el("profile-name"); if(nf) nf.focus(); break; }
+      profileDraft = null; setProfileEditor(false);
+      var meta = el("profile-meta"); if(meta) meta.textContent = profileMetaText();
+      var acct = el("acct-meta");
+      if(acct && currentUser() && currentUser().local) acct.textContent = "This device · " + teamLabel(me.club, me.name);
+      render({keepScroll:true}); toast("Profile saved");
+      break;
+    }
+    case "signout": {
+      setProfileEditor(false);
+      setSignOutConfirm(true);
+      break;
+    }
+    case "signout-cancel": setSignOutConfirm(false); break;
+    case "signout-confirm": confirmSignOut(); break;
 
     case "follow": {
       var c = curler(id);
@@ -4112,7 +4299,7 @@ el("screen").addEventListener("click", function(e){
     case "edit-review": openReview(t.getAttribute("data-stop"), id); break;
     case "delete-review": deleteOwnedRecord("review", id, t.getAttribute("data-stop")); break;
     case "submit-review":  submitReview(id); break;
-    case "pick-star":      setStars(parseInt(t.getAttribute("data-val"), 10)); persistEditorDraft(); break;
+    case "pick-star":      setStars(parseInt(t.getAttribute("data-val"), 10), true); persistEditorDraft(); break;
 
     // messaging
     case "message":   openThread(id); break;
@@ -4124,7 +4311,7 @@ el("screen").addEventListener("click", function(e){
 
 document.addEventListener("keydown", handleSheetKeydown);
 
-el("sheet-body").addEventListener("input", persistEditorDraft);
+el("sheet-body").addEventListener("input", function(){ persistEditorDraft(); updateReviewSaveState(); });
 el("sheet-body").addEventListener("change", persistEditorDraft);
 
 /* live search: re-render only the results list so the input keeps focus */
@@ -4140,6 +4327,8 @@ el("screen").addEventListener("input", function(e){
     var on = el("ob-q-n"); if(on) on.textContent = obCount();
     return;
   }
+  if(e.target.id === "profile-name" && profileDraft){ profileDraft.name = e.target.value; return; }
+  if(e.target.id === "profile-q" && profileDraft){ profileDraft.q = e.target.value; renderProfileEditor(); return; }
   if(e.target.id === "map-q"){
     mapUI.q = e.target.value; mapUI.sel = null;
     var list = mapStops();
