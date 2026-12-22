@@ -13,7 +13,7 @@ Paste only the text inside each fenced block. Character counts were measured in 
 | App Name | 30 | 8 | Within limit |
 | Subtitle | 30 | 24 | Within limit |
 | Promotional Text | 170 | 150 | Within limit |
-| Description | 4000 | 2343 | Within limit |
+| Description | 4000 | 2531 | Within limit |
 | Keywords | 100 | 96 | Within limit |
 | What's New | 4000 | 319 | Within limit |
 
@@ -78,14 +78,14 @@ DEMO SEASON
 Explore the demo to walk a sample season of clubs, games, and a roster. Demo records stay marked as demo and stay separate from a season you start yourself.
 
 LOCAL-FIRST STORAGE AND EXPORT
-Start with This phone only, or Start clean when accounts are off. The season stays on the device and works offline. Settings, Backup and restore exports a private JSON file and can restore it later. No email is collected.
+Start with This phone only, or Start clean when accounts are off. The season stays on the device and works offline. Settings, Backup and restore exports a private JSON file and can restore it later. Account signup does not ask for an email. A roster contact can store a phone or email you type; on this path that stays on the device.
 
-When a public account backend is enabled for the submitted build, an optional account uses a handle and a password (no email) to back up the same season and keep another device in step. The season still lives on the phone. Account sync is optional. This phone only and the demo do not need it.
+When a public account backend is enabled for the submitted build, an optional account uses a handle and a password (no email) to back up the same season and keep another device in step. That backup includes roster contact names and any phone or email you typed. The season still lives on the phone. Account sync is optional. This phone only and the demo do not need it.
 
 Requires iOS 17 or later.
 ```
 
-Count: 2343 / 4000.
+Count: 2531 / 4000.
 
 Do not add likes, comments, live chat delivery, GPS check-in, official results, public roster, or a Gear tab. Those are not shipping iOS surfaces. The archived Classic planner is a separate Safari page linked from welcome and Settings; it is not a native tab.
 
@@ -154,7 +154,7 @@ This is the local-only path: `CURLPLAN_ACCOUNT_BACKEND_URL=off`, or a build whos
 | Data collected | No. Season records, profile name, visits, ice reads, reviews, posts, roster contacts, and local message drafts stay in on-device storage (`UserDefaults`). They are not sent to the developer. |
 | Tracking | No. |
 | Location | No location permission. Season Map uses club coordinates from the bundled directory. Directions opens Apple Maps with the club address. The locate control centers on home ice or the season, not the device GPS. |
-| Contact | No email. Optional roster “Phone or email (private)” stays in the local contact record. |
+| Contact | Account signup collects no email. Optional roster “Phone or email (private)” stays in the local contact record and is not sent to the developer. |
 | Account | None. |
 | Export | User-initiated JSON backup via the system file exporter. The developer does not receive the file. |
 | PrivacyInfo.xcprivacy | Current empty collected-data list matches this path. |
@@ -170,9 +170,12 @@ If Dave enables accounts for review:
 | Data type | Collected? | Linked to identity? | Used for tracking? | Purpose |
 | --- | --- | --- | --- | --- |
 | User ID (handle) | Yes | Yes | No | App Functionality (account) |
-| Other User Content (season records: profile, visits, ice reads, reviews, posts, events, roster, local threads, drafts) | Yes | Yes | No | App Functionality (backup and sync) |
+| Name (profile name and roster contact names) | Yes | Yes | No | App Functionality (backup and sync) |
+| Email Address | Yes, if a roster contact email is typed | Yes | No | App Functionality. Account signup itself asks for no email. |
+| Phone Number | Yes, if a roster contact phone is typed | Yes | No | App Functionality |
+| Contacts | Yes | Yes | No | App Functionality. User-entered roster list, not the system address book. |
+| Other User Content (visits, ice reads, reviews, posts, events, local threads, drafts) | Yes | Yes | No | App Functionality (backup and sync) |
 | Passwords | Used to authenticate; stored hashed on the account backend | Yes | No | App Functionality |
-| Email | No | n/a | n/a | Not collected |
 | Precise or coarse location | No | n/a | n/a | Not collected |
 | Contacts from the system address book | No | n/a | n/a | Roster contacts are typed in-app |
 | Diagnostics / analytics | No | n/a | n/a | None shipped |
@@ -183,8 +186,10 @@ Account facts from code:
 - Handle: 3 to 30 characters, letters, digits, dot, dash, underscore. Password minimum 8 characters.
 - Bearer session lives in the Keychain, this device only, not iCloud Keychain.
 - Season remains on device; sync is a three-way merge with a server version check.
+- `Store.seasonPayload()` uploads the full `AppState`, including `addedCurlers` and `RosterDetails.contact`. `AccountSync.syncOnce()` does not strip phone or email.
 - Settings offers Sync now, Download my data, Sign out, and Delete account. Delete removes the server account and season; the phone keeps a device-only copy.
 - Offline edits wait on the phone and upload later.
+- Onboarding currently says `Handle and password only. No email, no contacts.` That string is accurate for account signup and inaccurate if a synced season includes typed roster contact details. Fix that copy, or strip contact fields from the sync payload, before an accounts-on submission.
 
 If this path ships, update `PrivacyInfo.xcprivacy` to match the nutrition label before upload. The current empty collected-data list would be inaccurate.
 
@@ -193,7 +198,7 @@ Do not declare public profiles, remote messaging, or a social graph. Follow, fee
 ## 10. App Review Notes Draft
 
 ```
-CurlPlan 1.0 is a local-first curling season log. No email is collected.
+CurlPlan 1.0 is a local-first curling season log. Account signup does not collect email.
 
 FASTEST REVIEW PATH (no account, works offline after install)
 1. Launch CurlPlan.
@@ -211,7 +216,7 @@ Message threads on a profile are local drafts. They are not delivered to another
 ACCOUNT / BACKEND (Q-021) — COMPLETE BEFORE SUBMIT
 [PLACEHOLDER] Dave must choose one path and replace this block:
 - Accounts-off: submitted build disables the account backend. Reviewers will not see Sign in or Start with an account. Season stays on device.
-- Accounts-on: public HTTPS account backend is live. Demo account handle: [TODO]. Password: [TODO]. Reviewer can create a handle or use the demo account. No email is required.
+- Accounts-on: public HTTPS account backend is live. Demo account handle: [TODO]. Password: [TODO]. Reviewer can create a handle or use the demo account. Account signup asks for no email. If a roster contact includes a typed phone or email, that detail syncs with the season.
 Do not submit while Info.plist still points at a private tailnet host that App Review cannot reach.
 
 Support: avbydave@gmail.com
@@ -234,8 +239,9 @@ Map clubs, log ice reads, track spiels, and keep your curling season on this pho
 
 Count: 146 / 170.
 
-5. **Privacy manifest vs accounts.** `PrivacyInfo.xcprivacy` currently declares no collected data. That matches accounts-off. If accounts ship, update the manifest and the nutrition label together.
-6. **Do not paste personal or family names, personal email addresses, or private club and league details** into App Store Connect.
+5. **Privacy manifest vs accounts.** `PrivacyInfo.xcprivacy` currently declares no collected data. That matches accounts-off. If accounts ship, update the manifest and the nutrition label together, including roster names and any typed phone or email in the synced season.
+6. **Accounts-on contact copy.** Onboarding says `No email, no contacts.` Roster can store a typed phone or email, and `seasonPayload()` uploads that field. Reconcile the string or the payload before an accounts-on submission.
+7. **Do not paste personal or family names, personal email addresses, or private club and league details** into App Store Connect.
 
 ## Grounding notes (not for App Store Connect)
 
@@ -249,6 +255,7 @@ Inspected for this draft:
 - Local backup: Settings, Backup and restore, `curlplan-ios` version 1 JSON, 5 MB cap (`SettingsSheet`, `Models.swift`).
 - Onboarding start modes: account (only when backend configured), This phone only / Start clean, Try the demo, Restore a season (`AuthView`).
 - Messages: `MessageThreadView` copy says local thread, saved on this device, not yet delivered.
+- Roster contacts: `RosterView` accepts optional `Phone or email (private)` into `RosterDetails.contact`. Accounts-off keeps that on device. Accounts-on uploads it inside `seasonPayload()`.
 - Likes: store helpers remain, but Locker cards do not show like or comment controls. Do not claim them.
 - Live URL checks on 2026-12-22: marketing and Classic URLs returned content; support and privacy URLs returned 404.
 - No existing `docs/` App Store listing file was present. Prior App Store handoff notes live outside this repo and were used only as context.
