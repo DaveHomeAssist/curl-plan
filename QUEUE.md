@@ -76,9 +76,9 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T00:05:00-05:00`
   - `lease_until:` `2026-12-22T02:05:00-05:00`
-  - `branch_or_pr:` `in-flight (cloud agent)`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/29`
   - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
-  - `notes:` Claimed by `grokbot:curly` on Dec 22, 2026; executing via cloud agent.
+  - `notes:` PR #29 open (`cursor/one-review-per-club-abd8`); `repository-scan` and `web` green, waiting on macOS CI (`ios`, `screenflow`, `screenshots`) before merge.
 
 - [ ] **Q-007** — Audit #6 (P1): Passport stats polish (0-game win %, single-club copy, US miles, city subtitles)
   - `status:` `open`
