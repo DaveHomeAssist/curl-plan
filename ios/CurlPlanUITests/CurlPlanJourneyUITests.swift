@@ -1751,7 +1751,14 @@ final class CurlPlanJourneyUITests: XCTestCase {
 
         reviewCTA.tap()
         XCTAssertTrue(save.waitForExistence(timeout: 3))
-        XCTAssertFalse(save.isEnabled)
+        XCTAssertTrue(save.isEnabled, "Closing keeps the tapped-star draft")
+        app.buttons["Discard draft"].tap()
+        XCTAssertTrue(app.buttons["Discard draft"].waitForExistence(timeout: 3))
+        app.buttons["Discard draft"].tap()
+
+        reviewCTA.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertFalse(save.isEnabled, "A fresh form still needs a star tap or text")
         let field = app.textFields["Review"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         let note = "Club review " + UUID().uuidString.prefix(8)
