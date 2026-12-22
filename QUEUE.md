@@ -75,7 +75,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T00:05:00-05:00`
-  - `lease_until:` `2026-12-22T04:40:00-05:00`
+  - `lease_until:` `2026-12-22T06:20:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/29`
   - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
   - `notes:` PR #29 (`25795f7`) is 6/6 CI green (web, ios: 54/54 Core + 31/31 Simulator tests, repository-scan, screenflow, screenshots) and clean; ready for Dave to merge.
@@ -84,7 +84,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T01:40:00-05:00`
-  - `lease_until:` `2026-12-22T04:40:00-05:00`
+  - `lease_until:` `2026-12-22T06:20:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/30`
   - `done_when:` Shows "—" instead of "0% WIN" at 0 games, drops "coast to coast" when only 1 club is logged, displays miles instead of KM for US users, shows city instead of repeated club name in visit/stop subtitles, with tests.
   - `notes:` PR #30 (`36a4f3c`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), review comment resolved, clean; ready for Dave to merge. `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`.
@@ -102,19 +102,19 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T02:38:00-05:00`
-  - `lease_until:` `2026-12-22T04:38:00-05:00`
-  - `branch_or_pr:` `in-flight (cloud agent)`
+  - `lease_until:` `2026-12-22T06:20:00-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/31`
   - `done_when:` Profile is editable after onboarding, sign-out confirms and states data remains on device, "Appearance" sheet title is renamed, with UI/unit tests.
-  - `notes:` Independent of PR #29 and PR #30; claimed by `grokbot:curly` and executing via cloud agent.
+  - `notes:` PR #31 (`b694832`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), both Codex sync review threads fixed and resolved, clean; ready for Dave to merge.
 
 - [ ] **Q-010** — Audit #9 (P1): Club share sheet payload & `SharePreview` title
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:curly`
+  - `claimed_at:` `2026-12-22T04:20:00-05:00`
+  - `lease_until:` `2026-12-22T06:20:00-05:00`
+  - `branch_or_pr:` `in-flight (cloud agent)`
   - `done_when:` Sharing a club includes club name, city, a web-accessible fallback link for non-app users, and a `SharePreview` title.
-  - `notes:` Source: Dec 5 iOS audit gap report.
+  - `notes:` Independent of PRs #29, #30, and #31; claimed by `grokbot:curly` and executing via cloud agent.
 
 - [ ] **Q-011** — Audit #10 (P1): Season map empty state, filtered route line, initial fit padding, "Timeline ›"
   - `status:` `open`
@@ -123,7 +123,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Filtered/searched 0-results show an empty state, route polyline follows active filters, initial fit pads pins clear of map controls, and "Timeline ›" works cleanly.
-  - `notes:` Source: Dec 5 iOS audit gap report.
+  - `notes:` Source: Dec 5 iOS audit gap report. Waiting on PR #30 merge first to avoid Season Map conflicts.
 
 - [ ] **Q-012** — Audit #11–#14 (P2): Onboarding visuals, club hero, form/sheet polish, copy ("Ded." → "Dedicated")
   - `status:` `open`
