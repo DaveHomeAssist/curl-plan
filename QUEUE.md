@@ -75,19 +75,19 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T00:05:00-05:00`
-  - `lease_until:` `2026-12-22T03:40:00-05:00`
+  - `lease_until:` `2026-12-22T04:40:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/29`
   - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
-  - `notes:` PR #29 (`25795f7`) is 6/6 CI green (web, ios: 54/54 Core + 31/31 Simulator tests, security scan, screenflow, screenshots) and clean to merge; waiting on Dave's merge approval card.
+  - `notes:` PR #29 (`25795f7`) is 6/6 CI green (web, ios: 54/54 Core + 31/31 Simulator tests, repository-scan, screenflow, screenshots) and clean; ready for Dave to merge.
 
 - [ ] **Q-007** — Audit #6 (P1): Passport stats polish (0-game win %, single-club copy, US miles, city subtitles)
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T01:40:00-05:00`
-  - `lease_until:` `2026-12-22T03:40:00-05:00`
-  - `branch_or_pr:` `in-flight (cloud agent)`
+  - `lease_until:` `2026-12-22T04:40:00-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/30`
   - `done_when:` Shows "—" instead of "0% WIN" at 0 games, drops "coast to coast" when only 1 club is logged, displays miles instead of KM for US users, shows city instead of repeated club name in visit/stop subtitles, with tests.
-  - `notes:` `PROV`/`STATES`/`REGIONS` label part is already done in `adbc919`. Claimed by `grokbot:curly` (independent from Q-006); executing via cloud agent.
+  - `notes:` PR #30 (`36a4f3c`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), review comment resolved, clean; ready for Dave to merge. `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`.
 
 - [ ] **Q-008** — Audit #7 (P1): Unify demo Passport/Map totals & add persistent `DEMO` badge
   - `status:` `open`
@@ -96,16 +96,16 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Demo Passport and Map read totals from a single source and a persistent `DEMO` badge appears on Passport, Locker, Spiels, and Roster, with tests.
-  - `notes:` Source: Dec 5 iOS audit gap report (`docs/`).
+  - `notes:` Source: Dec 5 iOS audit gap report (`docs/`). Waiting on PR #30 merge first to avoid Passport/Map merge conflicts.
 
 - [ ] **Q-009** — Audit #8 (P1): Settings profile edit, sign-out confirmation, rename "Appearance" sheet
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `grokbot:curly`
+  - `claimed_at:` `2026-12-22T02:38:00-05:00`
+  - `lease_until:` `2026-12-22T04:38:00-05:00`
+  - `branch_or_pr:` `in-flight (cloud agent)`
   - `done_when:` Profile is editable after onboarding, sign-out confirms and states data remains on device, "Appearance" sheet title is renamed, with UI/unit tests.
-  - `notes:` Source: Dec 5 iOS audit gap report.
+  - `notes:` Independent of PR #29 and PR #30; claimed by `grokbot:curly` and executing via cloud agent.
 
 - [ ] **Q-010** — Audit #9 (P1): Club share sheet payload & `SharePreview` title
   - `status:` `open`
