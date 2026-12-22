@@ -1707,6 +1707,36 @@ final class CurlPlanJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 10), "A directory club opens its club page")
     }
 
+    /// Audit #9: club share includes name, city, a web fallback URL, and a SharePreview title.
+    func testClubSharePayloadAndPreviewTitle() {
+        app.terminate()
+        app.launchEnvironment["CURLPLAN_ACCOUNT_BACKEND_URL"] = "off"
+        app.launchArguments += ["-curlplan-account-backend-off"]
+        app.launch()
+
+        let enter = app.buttons["curlplan.demo.enter"]
+        if enter.waitForExistence(timeout: 3) { enter.tap() }
+        app.open(URL(string: "curlplan://stop/kelowna")!)
+        let sampleShare = app.buttons["curlplan.club.share"]
+        XCTAssertTrue(sampleShare.waitForExistence(timeout: 8), "Club page exposes the share control")
+        XCTAssertEqual(sampleShare.label, "Share club link")
+        let sampleValue = sampleShare.value as? String ?? ""
+        XCTAssertTrue(sampleValue.contains("Kelowna Curling Club"), sampleValue)
+        XCTAssertTrue(sampleValue.contains("BC"), sampleValue)
+        XCTAssertTrue(sampleValue.contains("https://davehomeassist.github.io/curl-plan/#stop/kelowna"), sampleValue)
+        XCTAssertFalse(sampleValue.contains("curlplan://"), sampleValue)
+
+        app.open(URL(string: "curlplan://stop/eau-claire-curling-club")!)
+        let directoryShare = app.buttons["curlplan.club.share"]
+        XCTAssertTrue(directoryShare.waitForExistence(timeout: 8), "Directory club pages can be shared")
+        let directoryValue = directoryShare.value as? String ?? ""
+        XCTAssertTrue(directoryValue.contains("Eau Claire Curling Club"), directoryValue)
+        XCTAssertTrue(directoryValue.contains("Eau Claire, WI"), directoryValue)
+        XCTAssertTrue(directoryValue.contains("https://davehomeassist.github.io/curl-plan/#stop/eau-claire-curling-club"), directoryValue)
+        XCTAssertTrue(directoryValue.contains("Eau Claire Curling Club · Eau Claire, WI"), directoryValue)
+        capture("club-share-payload")
+    }
+
     private func openTab(_ id: String, title: String) {
         let tabButton = tab(title == "Locker Room" ? "Locker" : title)
         XCTAssertTrue(tabButton.waitForExistence(timeout: 5), "\(title) tab must be reachable")

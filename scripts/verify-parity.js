@@ -46,6 +46,8 @@ const CAPABILITIES = [
     ios: ["struct SeasonMapView", "enum Filter", "enum RouteMode", "func stopSheet(", "func mapStops("] },
   { name: "Club page tabs + club follow",     web: ["function clubTabs(", '"community"', "function isFollowingClub(", "function clubReviews("],
     ios: ["enum ClubTab", "case overview, ice, community", "func isFollowingClub(", "func clubReviews("] },
+  { name: "Club share payload + web fallback", web: ["function clubSharePayload(", "function clubShareURL(", "Share club link"],
+    ios: ["enum ClubShare", "SharePreview", "Share club link"] },
   { name: "Demo state scoping",               web: ["storeKey(", "curlplan-hifi-state-v1"],  ios: ["stateKey", "cp.state.v2"] },
 ];
 

@@ -267,6 +267,66 @@ enum Route: Hashable, Codable {
     }
 }
 
+/// Club share payload for the iOS share sheet. Recipients without the app get a
+/// GitHub Pages hash link (`#stop/{id}`) that the web app already opens, plus the
+/// club name and city so the sheet is not a bare `curlplan://` URL.
+enum ClubShare {
+    static let webOrigin = URL(string: "https://davehomeassist.github.io/curl-plan/")!
+
+    struct Payload: Equatable {
+        var clubName: String
+        var city: String
+        var region: String
+        var cityLine: String
+        var previewTitle: String
+        var message: String
+        var webURL: URL
+    }
+
+    static func cityLine(city: String, region: String) -> String {
+        let c = city.trimmingCharacters(in: .whitespacesAndNewlines)
+        let r = region.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !c.isEmpty && !r.isEmpty { return "\(c), \(r)" }
+        if !c.isEmpty { return c }
+        return r
+    }
+
+    static func webURL(stopID: String) -> URL {
+        var components = URLComponents(url: webOrigin, resolvingAgainstBaseURL: false)!
+        let id = stopID.trimmingCharacters(in: .whitespacesAndNewlines)
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/")
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
+        components.percentEncodedFragment = "stop/" + encoded
+        return components.url ?? webOrigin
+    }
+
+    static func payload(clubName: String, city: String, region: String, stopID: String) -> Payload {
+        let name = clubName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cityTrim = city.trimmingCharacters(in: .whitespacesAndNewlines)
+        let regionTrim = region.trimmingCharacters(in: .whitespacesAndNewlines)
+        let line = cityLine(city: cityTrim, region: regionTrim)
+        let title: String
+        if name.isEmpty && line.isEmpty { title = "CurlPlan club" }
+        else if line.isEmpty { title = name }
+        else if name.isEmpty { title = line }
+        else { title = "\(name) · \(line)" }
+        let url = webURL(stopID: stopID)
+        var parts: [String] = []
+        if !name.isEmpty { parts.append(name) }
+        if !line.isEmpty { parts.append(line) }
+        parts.append(url.absoluteString)
+        return Payload(clubName: name, city: cityTrim, region: regionTrim, cityLine: line,
+                       previewTitle: title, message: parts.joined(separator: "\n"), webURL: url)
+    }
+
+    static func payload(for stop: Stop) -> Payload {
+        let city = (stop.dir?.city ?? stop.city)
+        let region = stop.dir.map { ClubDirectory.stateAbbr($0.state) } ?? stop.prov
+        return payload(clubName: stop.club, city: city, region: region, stopID: stop.id)
+    }
+}
+
 struct MeInfo {
     let name: String
     let initials: String

@@ -44,6 +44,21 @@ function assertPassportGames(count) {
   assert.match(app.viewPassport(), new RegExp('class="num">' + count + '</div><div class="lab">GAMES'));
 }
 assertPassportGames(0);
+const kelownaShare = app.clubSharePayload(app.stop("kelowna"));
+assert.equal(kelownaShare.previewTitle, "Kelowna Curling Club · BC");
+assert.equal(kelownaShare.url, "https://davehomeassist.github.io/curl-plan/#stop/kelowna");
+assert.match(kelownaShare.message, /Kelowna Curling Club/);
+assert.doesNotMatch(kelownaShare.url, /^curlplan:/);
+const eauClaireShare = app.clubSharePayload(app.stop("eau-claire-curling-club"));
+assert.equal(eauClaireShare.cityLine, "Eau Claire, WI");
+assert.equal(eauClaireShare.previewTitle, "Eau Claire Curling Club · Eau Claire, WI");
+assert.equal(eauClaireShare.url, "https://davehomeassist.github.io/curl-plan/#stop/eau-claire-curling-club");
+assert.match(app.viewStop("kelowna"), /data-action="share-club"/);
+assert.match(app.viewStop("eau-claire-curling-club"), /Share club link/);
+assert.equal(app.clubShareCityLine("", "WI"), "WI");
+assert.equal(app.clubShareCityLine("Duluth", ""), "Duluth");
+assert.equal(app.clubShareURL("obrien sons"), "https://davehomeassist.github.io/curl-plan/#stop/obrien%20sons");
+assert.equal(app.decodeHashId("obrien%20sons"), "obrien sons");
 assert.equal(app.spielStatus(app.spielById("sp1")), "Considering");
 app.store.joins.sp1 = {v:"You're in",at:1}; app.saveStore();
 app = launch(); assert.equal(app.spielStatus(app.spielById("sp1")), "Going");

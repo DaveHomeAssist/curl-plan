@@ -216,6 +216,28 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(restored.paths[.passport], [.stop("kelowna")])
     }
 
+    func testClubSharePayloadUsesWebFallbackAndPreviewTitle() throws {
+        let s = Store(); s.exploreDemo()
+        let sample = try XCTUnwrap(s.stop("kelowna"))
+        let sampleShare = ClubShare.payload(for: sample)
+        XCTAssertEqual(sampleShare.previewTitle, "Kelowna Curling Club · BC")
+        XCTAssertEqual(sampleShare.webURL.absoluteString, "https://davehomeassist.github.io/curl-plan/#stop/kelowna")
+        XCTAssertTrue(sampleShare.message.contains("Kelowna Curling Club"))
+        XCTAssertFalse(sampleShare.webURL.absoluteString.hasPrefix("curlplan://"))
+
+        let directory = try XCTUnwrap(s.stop("eau-claire-curling-club"))
+        let directoryShare = ClubShare.payload(for: directory)
+        XCTAssertEqual(directoryShare.cityLine, "Eau Claire, WI")
+        XCTAssertEqual(directoryShare.previewTitle, "Eau Claire Curling Club · Eau Claire, WI")
+        XCTAssertEqual(directoryShare.webURL.host, "davehomeassist.github.io")
+        XCTAssertEqual(directoryShare.webURL.absoluteString, "https://davehomeassist.github.io/curl-plan/#stop/eau-claire-curling-club")
+
+        let special = ClubShare.payload(clubName: "O'Brien & Sons CC", city: "", region: "ON", stopID: "obrien sons")
+        XCTAssertEqual(special.previewTitle, "O'Brien & Sons CC · ON")
+        XCTAssertEqual(special.webURL.absoluteString, "https://davehomeassist.github.io/curl-plan/#stop/obrien%20sons")
+        XCTAssertEqual(ClubShare.payload(clubName: "Harbor Club", city: "  ", region: "", stopID: "harbor").previewTitle, "Harbor Club")
+    }
+
     func testMessageDraftRecoveryAndSend() {
         let s = Store(); s.exploreDemo()
         s.saveMessageDraft("sam", text: "unsent")

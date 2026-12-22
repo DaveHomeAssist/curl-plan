@@ -27,7 +27,7 @@ new Function(scripts.join("\n"));
 const required = [
   "viewAuth", "viewPassport", "viewLocker", "viewSpiels", "viewRoster", "viewStop", "viewCurler",
   "function render(", "function gotoTab(", "function push(", "function back(",
-  "applyHash(", "applyQueryOverrides("
+  "applyHash(", "applyQueryOverrides(", "function clubSharePayload(", "function clubShareURL(", "Share club link"
 ];
 required.forEach(tok => assert(html.includes(tok), `Missing expected token: ${tok}`));
 
