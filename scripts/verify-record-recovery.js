@@ -26,6 +26,7 @@ function launch() {
     localStorage: { getItem:k => disk.get(k) || null, setItem:(k,v) => { if(full) throw Error("QuotaExceededError"); disk.set(k,v); } },
     document: { getElementById:id => id === "sheet-body" ? sheet : nodes.get(id) || null },
     window: { confirm:() => confirmed },
+    navigator: { language: "en-CA" },
   });
   vm.runInContext(functions, c);
   c.toast = message => { c.message = message; };
@@ -43,7 +44,19 @@ let app = launch();
 function assertPassportGames(count) {
   assert.match(app.viewPassport(), new RegExp('class="num">' + count + '</div><div class="lab">GAMES'));
 }
+function assertPassportWin(label) {
+  const passport = app.viewPassport();
+  if (label === "—") {
+    assert.match(passport, /class="num accent">—<\/div><div class="lab">WIN/);
+    assert.doesNotMatch(passport, /0<span[^>]*>%<\/span><\/div><div class="lab">WIN/);
+  } else {
+    assert.match(passport, new RegExp('class="num accent">' + label + '<span[^>]*>%</span></div><div class="lab">WIN'));
+  }
+}
 assertPassportGames(0);
+assertPassportWin("—");
+assert.match(app.viewPassport(), /this season/);
+assert.doesNotMatch(app.viewPassport(), /coast to coast/);
 assert.equal(app.spielStatus(app.spielById("sp1")), "Considering");
 app.store.joins.sp1 = {v:"You're in",at:1}; app.saveStore();
 app = launch(); assert.equal(app.spielStatus(app.spielById("sp1")), "Going");
@@ -126,13 +139,15 @@ app.field("for", "-1"); assert.equal(app.submitCompose("result"), false);
 app.field("for", "8"); assert.equal(app.submitCompose("result"), true);
 assertPassportGames(1);
 assert.equal(app.derivedStats().win, 100);
+assertPassportWin("100");
 post = app.store.posts[0]; app.openCompose(null, post.id); app.field("for", "1");
 assert.equal(app.submitCompose("result"), true); assert.equal(app.store.posts[0].score.res, "LOSS");
 assert.equal(app.derivedStats().win, 0);
+assertPassportWin("0");
 assertPassportGames(1);
 const resultID = post.id;
 assert.equal(app.deleteOwnedRecord("post", resultID), true);
-app = launch(); assertPassportGames(0);
+app = launch(); assertPassportGames(0); assertPassportWin("—");
 app.openCompose("result"); app.field("for", "8"); app.field("ag", "2");
 assert.equal(app.submitCompose("result"), true);
 post = app.store.posts[0];
@@ -374,4 +389,16 @@ assert.equal(app.store.addedSpiels.find(e=>e.id===lessonEvent).preparation,lesso
   while(timers.length) timers.shift()();
   assert.equal(nodes.get("sheet2").hidden,false,"A prior close timer must not hide a reopened dialog");
 }
+app = launch();
+app.auth.session = "local";
+app.auth.profile = { name:"Pat Lee", role:"Skip", exp:"First season", clubId:null };
+app.refreshStore();
+app.navigator.language = "en-CA";
+assert.equal(app.homeStop(), null);
+app.store.visits["eau-claire-curling-club"] = [{ date:"2026-12-05", note:"", at:1 }];
+assert.equal(app.usesMiles(), false, "Canadian locale with no home club stays on kilometres after a US visit");
+assert.equal(app.seasonMapStats(app.mapStops()).distanceLabel, "KM");
+app.navigator.language = "en-US";
+assert.equal(app.usesMiles(), true);
+assert.equal(app.seasonMapStats(app.mapStops()).distanceLabel, "MI");
 console.log("verify-record-recovery: draft reload, correction, rating, ownership, safe deletion, merge, validation, storage failure, account isolation and dialog focus passed");

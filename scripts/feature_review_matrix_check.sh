@@ -82,6 +82,9 @@ while IFS= read -r path; do
     ios/CurlPlan/PassportView.swift)
       add_rows FR-PASSPORT FR-STOPS FR-RESULTS FR-A11Y FR-CLAIMS
       ;;
+    ios/CurlPlan/SeasonMapView.swift)
+      add_rows FR-PASSPORT FR-STOPS FR-A11Y FR-CLAIMS
+      ;;
     ios/CurlPlan/LiveMapView.swift)
       add_rows FR-STOPS FR-PASSPORT FR-A11Y FR-CLAIMS
       ;;

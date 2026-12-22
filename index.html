@@ -1802,6 +1802,41 @@ function derivedStats(){
   return { clubs:clubIds.length, prov:Object.keys(provs).length, games:games,
     win:games ? Math.round(wins * 100 / games) : 0 };
 }
+function passportWinLabel(stats){
+  stats = stats || derivedStats();
+  return stats.games ? (stats.win + "%") : "—";
+}
+function passportHeadlineAccent(stats){
+  var clubs = (stats || derivedStats()).clubs;
+  if(clubs <= 0) return "this season";
+  if(clubs === 1) return "first club";
+  return "coast to coast";
+}
+function localeUsesMiles(){
+  var lang = "";
+  try { lang = (typeof navigator !== "undefined" && navigator.language) ? String(navigator.language) : ""; } catch (e) {}
+  return /(^|[-_])US$/i.test(lang);
+}
+function usesMiles(){
+  var home = homeStop();
+  if(home) return !!home.dir;
+  return localeUsesMiles();
+}
+function stopVisitSubtitle(st){
+  var place = st.city ? st.city : st.club;
+  return st.prov ? (st.prov + " · " + place) : place;
+}
+function stopSheetPlace(st){
+  if(st.city){
+    var line = st.city + (st.prov ? ", " + st.prov : "");
+    if(st.dates) line += " · " + st.dates;
+    return line.toUpperCase();
+  }
+  return (st.club + (st.dates ? " · " + st.dates : "")).toUpperCase();
+}
+function formatDistance(value){
+  return value >= 1000 ? (value / 1000).toFixed(1) + "k" : String(Math.round(value));
+}
 /* a signed-in, non-demo user — the demo session and signed-out both use seed chrome */
 function isRealAccount(){ var u = currentUser(); return !!(u && !u.demo); }
 /* stops the user has actually logged a visit at, newest visit first */
@@ -2354,7 +2389,7 @@ function viewPassport(){
     var st = stop(v.id);
     return '<div class="card tile row" role="button" tabindex="0" data-action="stop" data-id="' + esc(st.id) + '">' +
       '<span class="code">' + esc(st.code) + '</span><div style="flex:1; min-width:0;"><div class="title">' + esc(st.name) + '</div>' +
-      '<div class="sub">' + esc(st.prov) + ' · ' + esc(st.club) + '</div></div>' +
+      '<div class="sub">' + esc(stopVisitSubtitle(st)) + '</div></div>' +
       '<span class="score">' + v.count + (v.count === 1 ? ' visit' : ' visits') + '</span></div>';
   }).join("") : '<div class="card tile">No visits logged yet — open a sample club and choose Log visit.</div>';
   var samples = recentStops.filter(function(id){ return !mine.some(function(v){ return v.id === id; }); });
@@ -2385,14 +2420,14 @@ function viewPassport(){
       '<div>' +
         '<div class="eyebrow">Your device log</div>' +
         '<h1 class="serif" style="font-size:34px; line-height:1.04; color:var(--ink); margin:3px 0 0;">On the ice, ' +
-          '<span class="ital accent-deep">coast to coast</span></h1>' +
+          '<span class="ital accent-deep">' + esc(passportHeadlineAccent(s)) + '</span></h1>' +
       '</div>' +
       '<p style="color:var(--muted);">Totals reflect your saved visits and results on this device. Sample club records are separate.</p>' +
       '<div class="card telemetry">' +
         '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
         '<div class="cell"><div class="num">' + s.prov + '</div><div class="lab">PROV</div></div><div class="vline"></div>' +
         '<div class="cell"><div class="num">' + s.games + '</div><div class="lab">GAMES</div></div><div class="vline"></div>' +
-        '<div class="cell"><div class="num accent">' + s.win + '<span style="font-size:14px;">%</span></div><div class="lab">WIN</div></div>' +
+        '<div class="cell"><div class="num accent">' + (s.games ? (s.win + '<span style="font-size:14px;">%</span>') : '—') + '</div><div class="lab">WIN</div></div>' +
       '</div>' +
       '<div class="map">' +
         '<svg viewBox="0 0 100 56" preserveAspectRatio="none">' +
@@ -2655,8 +2690,10 @@ function seasonMapStats(list){
     if(i) km += kmBetween(list[i - 1], s);
   });
   var anyUS = list.some(function(s){ return !!s.dir; });
+  var miles = usesMiles();
+  var distance = miles ? km * 0.621371 : km;
   return { clubs:list.length, regions:Object.keys(regions).length, regionLab:anyUS ? "STATES" : "PROV",
-    km:km >= 1000 ? (km / 1000).toFixed(1) + "k" : String(Math.round(km)), met:Object.keys(met).length };
+    km:formatDistance(distance), distanceLabel:miles ? "MI" : "KM", met:Object.keys(met).length };
 }
 function stopRecordWins(st){
   var m = String(st.record || "").match(/^(\d+)\s*[–-]\s*(\d+)$/);
@@ -2745,7 +2782,7 @@ function mapSummarySheet(list, real){
     '<div class="fmap-stats">' +
       '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
       '<div class="cell"><div class="num">' + s.regions + '</div><div class="lab">' + s.regionLab + '</div></div><div class="vline"></div>' +
-      '<div class="cell"><div class="num">' + s.km + '</div><div class="lab">KM</div></div><div class="vline"></div>' +
+      '<div class="cell"><div class="num">' + s.km + '</div><div class="lab">' + s.distanceLabel + '</div></div><div class="vline"></div>' +
       '<div class="cell"><div class="num accent">' + s.met + '</div><div class="lab">MET</div></div>' +
     '</div>' +
     '<div class="fmap-hint">' + (list.length
@@ -2761,7 +2798,7 @@ function mapStopSheet(st, list){
   var names = people.map(function(c){ return c.name.split(" ")[0]; });
   var peopleLabel = names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names[names.length - 1] : (names[0] || "No one logged here yet");
   var idx = list.indexOf(st);
-  var meta = "📍 " + st.club.toUpperCase() + (st.dates ? " · " + st.dates : (st.city ? " · " + st.city.toUpperCase() + ", " + st.prov : ""));
+  var meta = "📍 " + stopSheetPlace(st);
   var record = st.record && st.record !== "—" ? st.record : (visits ? visits + (visits === 1 ? " visit" : " visits") : "—");
   return '<div class="fmap-float fmap-sheet fmap-card" role="region" aria-label="' + esc(st.name) + '">' +
     '<div class="grab" aria-hidden="true"></div>' +

@@ -69,4 +69,5 @@ Historical entries extracted from the root project guide on 2026-12-15. The [cur
 [2026-07-06] [CurlPlan] [feat] Phase 6 — web backports: functional Locker + Roster search (focus-preserving list re-render), create-spiel/curler sheets with club datalist, Following/Discover made functional on BOTH platforms
 [2026-07-06] [CurlPlan] [test] Phase 7 — scripts/verify-parity.js (12 capabilities, CI-gated), ios/CurlPlanTests/StoreTests.swift; docs refreshed (READMEs, CLAUDE.md)
 [2026-11-23] [CurlPlan] [fix] Move the Verify ios job off the retired macos-14 runner onto macos-15 with Xcode 16.4 pinned
+[2026-12-22] [CurlPlan] [fix] Audit #6 Passport stats polish: 0-game WIN shows —, single-club headline drops coast to coast, US seasons show MI, visit/stop subtitles show city
 [2026-12-22] [CurlPlan] [docs] Q-020 E1/E2 account foundation pass/gap audit (`docs/account-e1-e2-audit.md`); local fixtures only
