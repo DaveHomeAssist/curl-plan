@@ -422,6 +422,8 @@ body{
   background-size:5px 5px; background-repeat:no-repeat;
 }
 .field textarea{ resize:vertical; min-height:74px; line-height:1.4; }
+.field textarea.review-note::placeholder{ color:var(--muted); opacity:.55; }
+.b.solid:disabled{ opacity:.5; cursor:default; }
 .field.split{ display:flex; gap:10px; }
 .field.split > div{ flex:1; }
 .stars-pick{ display:flex; gap:4px; }
@@ -3039,7 +3041,7 @@ function viewStop(id){
           '<div class="sub" style="font-size:10px; margin-top:4px;">' + reviews.length + (reviews.length === 1 ? ' REVIEW' : ' REVIEWS') + '</div></div>' +
         '<div class="bars" aria-hidden="true">' + dist + '</div>' +
       '</div>' +
-      '<button type="button" class="b outline" data-action="add-review" data-id="' + esc(st.id) + '">Write a review</button>' +
+      '<button type="button" class="b outline" data-action="add-review" data-id="' + esc(st.id) + '">' + ((store.reviews[st.id] || []).length ? 'Edit your review' : 'Write a review') + '</button>' +
       (cards || '<div class="card" style="padding:14px; color:var(--muted); font:500 14px/1.45 \'Hanken Grotesk\';">No reviews of this club yet. Yours stays on this device.</div>') +
       (st.met.length ? '<div class="row" style="padding:2px;">' + avatarStack(st.met) +
         '<div style="flex:1;"><div style="font:700 13px \'Hanken Grotesk\'; color:var(--ink);">' + st.met.length + (st.met.length === 1 ? ' curler' : ' curlers') + ' you met here</div>' +
@@ -3277,6 +3279,7 @@ function toast(msg){
    Action sheet (compose / submissions / messaging)
    ============================================================ */
 var formStars = 0; // shared picker state — only one sheet is open at a time
+var formStarsTouched = false;
 
 function openSheet(html){
   if(!persistEditorDraft()) return false;
@@ -3301,14 +3304,30 @@ function starPicker(){
   }
   return '<div class="stars-pick" id="f-stars" role="group" aria-labelledby="f-stars-label">' + b + '</div>';
 }
-function setStars(n){
+function setStars(n, touched){
   formStars = n;
+  if(touched) formStarsTouched = true;
   var wrap = el("f-stars");
-  if(!wrap) return;
-  Array.prototype.forEach.call(wrap.children, function(btn, i){
+  if(wrap) Array.prototype.forEach.call(wrap.children, function(btn, i){
     btn.classList.toggle("on", (i + 1) <= n);
     btn.setAttribute("aria-pressed", String((i + 1) === n));
   });
+  updateReviewSaveState();
+}
+function myClubReview(stopId){
+  var list = store.reviews[stopId] || [];
+  if(!list.length) return null;
+  return list.slice().sort(function(a, b){ return (+b.at || 0) - (+a.at || 0); })[0];
+}
+function reviewCanPublish(){
+  if(!Number.isInteger(formStars) || formStars < 1 || formStars > 5) return false;
+  if(activeEditor && activeEditor.kind === "review" && activeEditor.id) return true;
+  return formStarsTouched || !!val("f-note");
+}
+function updateReviewSaveState(){
+  var btn = el("f-review-save");
+  if(!btn) return;
+  btn.disabled = !reviewCanPublish();
 }
 function fmtTime(at){
   try{ var d = new Date(at); var h = d.getHours(), m = d.getMinutes();
@@ -3348,6 +3367,7 @@ function persistEditorDraft(){
   if(!currentUser()) return false;
   var d = Object.assign({}, store.drafts[activeEditor.key] || {}, { type:activeEditor.type, stars:formStars });
   editorFields().forEach(function(k){ var n = el("f-" + k); if(n) d[k] = n.value; });
+  if(activeEditor.kind === "review") d.starsTouched = formStarsTouched;
   var next = Object.assign({}, store, { drafts:Object.assign({}, store.drafts) });
   if(activeEditor.kind === "event"){
     d.zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -3358,7 +3378,8 @@ function persistEditorDraft(){
 }
 function restoreEditorDraft(d){
   editorFields().forEach(function(k){ var n = el("f-" + k); if(n) n.value = d[k] || ""; });
-  setStars(d.stars || 5);
+  formStarsTouched = !!d.starsTouched || !!(activeEditor && activeEditor.kind === "review" && activeEditor.id);
+  setStars(d.stars || 5, false);
 }
 function discardEditorDraft(){
   if(!activeEditor || !window.confirm("Discard this draft? Published records stay unchanged.")) return;
@@ -3546,33 +3567,48 @@ function openReviewActions(stopId, id){
 }
 function openReview(stopId, editingId){
   var st = stop(stopId); if(!st || !currentUser()) return;
+  if(!editingId){
+    var mine = myClubReview(stopId);
+    if(mine) editingId = mine.id;
+  }
   var existing = (store.reviews[stopId] || []).find(function(r){ return r.id === editingId; });
   if(editingId && !existing) return;
   if(!persistEditorDraft()) return;
   activeEditor = null;
-  var key = editorKey("review", editingId, stopId), d = store.drafts[key] || existing || { stars:5, note:"" };
+  var key = editorKey("review", editingId, stopId), d = store.drafts[key] || existing || { stars:5, note:"", starsTouched:false };
   formStars = d.stars || 5;
+  formStarsTouched = !!d.starsTouched || !!editingId;
   if(!openSheet('<h2>' + (editingId ? 'Edit review' : 'Write a review') + '</h2><p class="sub">' + esc(st.name) + ' — saved on this device. Close keeps your draft.</p>' +
     '<div class="field"><label id="f-stars-label">Rating</label>' + starPicker() + '</div>' +
-    '<div class="field"><label for="f-note">Review</label><textarea id="f-note" placeholder="Great ice, friendly club, fast bar service."></textarea></div>' +
+    '<div class="field"><label for="f-note">Review</label><textarea id="f-note" class="review-note" placeholder="Great ice, friendly club, fast bar service."></textarea></div>' +
     '<div class="sheet-actions"><button class="b outline" data-action="close-sheet">Close</button>' +
-      '<button class="b solid" data-action="submit-review" data-id="' + esc(stopId) + '">Save review</button></div>' +
+      '<button class="b solid" id="f-review-save" data-action="submit-review" data-id="' + esc(stopId) + '">Save review</button></div>' +
       '<button class="b outline" data-action="discard-draft">Discard draft</button>')) return;
   activeEditor = { kind:"review", key:key, id:editingId || null, stopId:stopId };
   restoreEditorDraft(d);
+  updateReviewSaveState();
 }
 function submitReview(stopId){
   if(!currentUser() || !activeEditor || activeEditor.kind !== "review" || activeEditor.stopId !== stopId) return false;
-  var editingId = activeEditor.id, list = store.reviews[stopId] || [];
+  var list = store.reviews[stopId] || [];
+  var editingId = activeEditor.id;
+  if(!editingId){
+    var mine = myClubReview(stopId);
+    if(mine) editingId = mine.id;
+  }
   var existing = list.find(function(r){ return r.id === editingId; });
   if(editingId && !existing){ toast("This review no longer exists."); return false; }
-  if(!Number.isInteger(formStars) || formStars < 1 || formStars > 5) return false;
-  var review = { id:editingId || uid("review"), stars:formStars, note:val("f-note"), at:Math.max(Date.now(), (existing ? +existing.at || 0 : 0) + 1) };
-  var next = Object.assign({}, store, { reviews:Object.assign({}, store.reviews), drafts:Object.assign({}, store.drafts) });
-  next.reviews[stopId] = list.slice();
-  if(existing) next.reviews[stopId][list.findIndex(function(r){ return r.id === editingId; })] = review;
-  else next.reviews[stopId].unshift(review);
+  if(!reviewCanPublish()){ toast("Tap a star or add a note"); return false; }
+  var review = { id:(existing && existing.id) || uid("review"), stars:formStars, note:val("f-note"), at:Math.max(Date.now(), (existing ? +existing.at || 0 : 0) + 1) };
+  var next = Object.assign({}, store, { reviews:Object.assign({}, store.reviews), drafts:Object.assign({}, store.drafts), tombstones:Object.assign({}, store.tombstones) });
+  next.tombstones.reviews = Object.assign({}, next.tombstones.reviews);
+  list.forEach(function(r){
+    if(r.id !== review.id) next.tombstones.reviews[r.id] = Math.max(Date.now(), +r.at || 0);
+  });
+  next.reviews[stopId] = [review];
   delete next.drafts[activeEditor.key];
+  delete next.drafts[editorKey("review", review.id, stopId)];
+  delete next.drafts[editorKey("review", null, stopId)];
   if(!commitLocal(next)) return false;
   activeEditor = null; closeSheet(); render({keepScroll:true}); toast("Review saved on this device"); return true;
 }
@@ -4071,7 +4107,7 @@ el("screen").addEventListener("click", function(e){
     case "edit-review": openReview(t.getAttribute("data-stop"), id); break;
     case "delete-review": deleteOwnedRecord("review", id, t.getAttribute("data-stop")); break;
     case "submit-review":  submitReview(id); break;
-    case "pick-star":      setStars(parseInt(t.getAttribute("data-val"), 10)); persistEditorDraft(); break;
+    case "pick-star":      setStars(parseInt(t.getAttribute("data-val"), 10), true); persistEditorDraft(); break;
 
     // messaging
     case "message":   openThread(id); break;
@@ -4083,7 +4119,7 @@ el("screen").addEventListener("click", function(e){
 
 document.addEventListener("keydown", handleSheetKeydown);
 
-el("sheet-body").addEventListener("input", persistEditorDraft);
+el("sheet-body").addEventListener("input", function(){ persistEditorDraft(); updateReviewSaveState(); });
 el("sheet-body").addEventListener("change", persistEditorDraft);
 
 /* live search: re-render only the results list so the input keeps focus */
