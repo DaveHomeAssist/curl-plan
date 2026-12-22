@@ -231,7 +231,7 @@ Record:
 - CI workflow URL and conclusion:
 - Deployment workflow URL and conclusion:
 - Live URL and smoke-test timestamp:
-- Rollback commit or artifact:
+- Rollback commit or artifact: known-good iOS source SHA for a forward rebuild; previous `main` SHA for the GitHub Pages preview
 
 ---
 
@@ -354,7 +354,8 @@ QUEUE notes for those PRs also cite higher `swift test` / `CurlPlanTests` counts
 - `ios/README.md` still contains older "runtime unproven / never launched" wording; later audits did launch the app. Prefer the dated audit receipts over that README paragraph, and still require current-revision proof.
 - Open Phase 3 PRs are not release evidence for `main` until they merge and `Verify` is green on the merge commit.
 - GitHub Pages deploys the web preview on every `main` push. That is not an App Store release.
-- Rollback for the iOS app is the previous App Store Connect build Dave selects. Rollback for the web preview is the previous `main` SHA on GitHub Pages. Record both SHAs at submission time.
+- App Store recovery rebuilds the known-good source as a new version. Apple requires a new submission; store users stay on the live version until that update is approved ([Create a new version](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version/)). Increment `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, then have Dave submit the rebuilt version for review. If an update cannot be submitted, Apple's remaining option is to remove the app from sale. Record the known-good source SHA at submission time so that rebuild has a named starting point.
+- Rollback for the web preview is the previous `main` SHA on GitHub Pages. Record that SHA at submission time.
 
 ---
 
@@ -375,7 +376,7 @@ Copy this block into the release notes or PR and fill it for the candidate commi
 - CI workflow URL and conclusion:
 - Deployment workflow URL and conclusion: GitHub Pages (web preview only)
 - Live URL and smoke-test timestamp: https://davehomeassist.github.io/curl-plan/
-- Rollback commit or artifact:
+- Rollback commit or artifact: known-good iOS source SHA for a forward rebuild; previous `main` SHA for the GitHub Pages preview
 - Known risks and explicitly deferred proof: see [Pre-submission blockers](#pre-submission-blockers)
 - Public contact: `avbydave@gmail.com`
 - Support URL:
