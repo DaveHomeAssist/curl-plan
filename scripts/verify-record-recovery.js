@@ -43,7 +43,19 @@ let app = launch();
 function assertPassportGames(count) {
   assert.match(app.viewPassport(), new RegExp('class="num">' + count + '</div><div class="lab">GAMES'));
 }
+function assertPassportWin(label) {
+  const passport = app.viewPassport();
+  if (label === "—") {
+    assert.match(passport, /class="num accent">—<\/div><div class="lab">WIN/);
+    assert.doesNotMatch(passport, /0<span[^>]*>%<\/span><\/div><div class="lab">WIN/);
+  } else {
+    assert.match(passport, new RegExp('class="num accent">' + label + '<span[^>]*>%</span></div><div class="lab">WIN'));
+  }
+}
 assertPassportGames(0);
+assertPassportWin("—");
+assert.match(app.viewPassport(), /this season/);
+assert.doesNotMatch(app.viewPassport(), /coast to coast/);
 assert.equal(app.spielStatus(app.spielById("sp1")), "Considering");
 app.store.joins.sp1 = {v:"You're in",at:1}; app.saveStore();
 app = launch(); assert.equal(app.spielStatus(app.spielById("sp1")), "Going");
@@ -126,13 +138,15 @@ app.field("for", "-1"); assert.equal(app.submitCompose("result"), false);
 app.field("for", "8"); assert.equal(app.submitCompose("result"), true);
 assertPassportGames(1);
 assert.equal(app.derivedStats().win, 100);
+assertPassportWin("100");
 post = app.store.posts[0]; app.openCompose(null, post.id); app.field("for", "1");
 assert.equal(app.submitCompose("result"), true); assert.equal(app.store.posts[0].score.res, "LOSS");
 assert.equal(app.derivedStats().win, 0);
+assertPassportWin("0");
 assertPassportGames(1);
 const resultID = post.id;
 assert.equal(app.deleteOwnedRecord("post", resultID), true);
-app = launch(); assertPassportGames(0);
+app = launch(); assertPassportGames(0); assertPassportWin("—");
 app.openCompose("result"); app.field("for", "8"); app.field("ag", "2");
 assert.equal(app.submitCompose("result"), true);
 post = app.store.posts[0];

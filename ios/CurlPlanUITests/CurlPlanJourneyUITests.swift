@@ -1707,6 +1707,87 @@ final class CurlPlanJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 10), "A directory club opens its club page")
     }
 
+    /// Audit #6: 0-game win dash, single-club headline, US miles, city subtitles.
+    func testPassportStatsPolishZeroGamesMilesAndCitySubtitles() throws {
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launchEnvironment["CURLPLAN_ACCOUNT_BACKEND_URL"] = "off"
+        app.launch()
+
+        let start = app.buttons["curlplan.onboarding.start"]
+        if !start.waitForExistence(timeout: 3) {
+            XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
+            tab("Passport").tap()
+            app.buttons["Open settings"].tap()
+            app.buttons["Sign out"].tap()
+        }
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Signed-out launch must show onboarding")
+        start.tap()
+
+        let name = app.textFields["curlplan.onboarding.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Pat Lee\n")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from position")
+
+        let search = app.textFields["curlplan.onboarding.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("eau claire\n")
+        let homeClub = app.buttons["curlplan.onboarding.club.eau-claire-curling-club"]
+        XCTAssertTrue(homeClub.waitForExistence(timeout: 5), "Directory search finds Eau Claire")
+        homeClub.tap()
+        tapAfterScrolling(app.buttons["Make it home"], name: "Make it home")
+
+        XCTAssertTrue(app.buttons["curlplan.onboarding.start.clean"].waitForExistence(timeout: 5))
+        tapAfterScrolling(app.buttons["curlplan.onboarding.start.clean"], name: "This phone only")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from start mode")
+        tapAfterScrolling(app.buttons["Looks good"], name: "Looks good")
+        app.buttons["curlplan.onboarding.finish"].tap()
+
+        XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
+        let win = app.descendants(matching: .any)["curlplan.stats.win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 5))
+        XCTAssertEqual(win.value as? String, "—", "Zero logged games must not show 0% WIN")
+        XCTAssertFalse(app.staticTexts["0%"].exists)
+        let hero = app.descendants(matching: .any)["curlplan.passport.hero"]
+        XCTAssertTrue(hero.waitForExistence(timeout: 5))
+        XCTAssertTrue((hero.label).contains("this season"), "Empty season uses early-season headline")
+        XCTAssertFalse(hero.label.contains("coast to coast"))
+
+        tapAfterScrolling(app.buttons["curlplan.home.eau-claire-curling-club"], name: "Home ice tile")
+        XCTAssertTrue(app.buttons["Log visit"].waitForExistence(timeout: 5))
+        app.buttons["Log visit"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        app.buttons["Save"].tap()
+        app.buttons["curlplan.detail.back"].firstMatch.tap()
+
+        XCTAssertTrue(hero.waitForExistence(timeout: 5))
+        XCTAssertTrue(hero.label.contains("first club"), "One logged club drops coast-to-coast copy")
+        XCTAssertFalse(hero.label.contains("coast to coast"))
+        XCTAssertTrue(app.staticTexts["WI · Eau Claire"].waitForExistence(timeout: 5),
+                      "Visit subtitle shows the city, not the repeated club name")
+        XCTAssertFalse(app.staticTexts["WI · Eau Claire Curling Club"].exists)
+
+        tapAfterScrolling(app.buttons["curlplan.map.open.full"], name: "Open season map")
+        XCTAssertTrue(app.buttons["curlplan.map.close"].waitForExistence(timeout: 10))
+        let distance = app.descendants(matching: .any)["curlplan.map.distance"]
+        XCTAssertTrue(distance.waitForExistence(timeout: 5), "US home club shows a distance stat")
+        let distanceText = [distance.label, distance.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(distanceText.contains("MI"), "US home club shows miles, got \(distanceText)")
+        XCTAssertFalse(distanceText.contains("KM"))
+        let pin = app.buttons["curlplan.map.pin.eau-claire-curling-club"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 10))
+        pin.tap()
+        let place = app.descendants(matching: .any)["curlplan.map.stop.place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 5))
+        XCTAssertEqual(place.label, "EAU CLAIRE, WI")
+        XCTAssertFalse(place.label.contains("CURLING CLUB"))
+
+        let proof = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        proof.name = "Q007-passport-stats-polish"; proof.lifetime = .keepAlways; add(proof)
+    }
+
     private func openTab(_ id: String, title: String) {
         let tabButton = tab(title == "Locker Room" ? "Locker" : title)
         XCTAssertTrue(tabButton.waitForExistence(timeout: 5), "\(title) tab must be reachable")

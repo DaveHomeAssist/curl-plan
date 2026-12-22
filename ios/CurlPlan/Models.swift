@@ -186,11 +186,13 @@ struct DeviceProfile: Codable, Hashable {
 }
 
 /// Season-map totals, as the web seasonMapStats.
+/// `km` holds the already-formatted route distance in the user's unit (`distanceLabel`).
 struct SeasonMapStats: Equatable {
     let clubs: Int
     let regions: Int
     let regionLabel: String
     let km: String
+    let distanceLabel: String
     let met: Int
 }
 
@@ -696,10 +698,64 @@ final class Store: ObservableObject {
             met.formUnion(s.met)
             if i > 0 { km += Store.kmBetween(list[i - 1], s) }
         }
-        let kmText = km >= 1000 ? String(format: "%.1fk", km / 1000) : String(Int(km.rounded()))
+        let miles = usesMiles()
+        let distance = miles ? km * Store.milesPerKilometer : km
+        let kmText = Store.formatDistance(distance)
         return SeasonMapStats(clubs: list.count, regions: regions.count,
                               regionLabel: list.contains { $0.dir != nil } ? "STATES" : "PROV",
-                              km: kmText, met: met.count)
+                              km: kmText, distanceLabel: miles ? "MI" : "KM", met: met.count)
+    }
+
+    static let milesPerKilometer = 0.621371
+
+    static func formatDistance(_ value: Double) -> String {
+        value >= 1000 ? String(format: "%.1fk", value / 1000) : String(Int(value.rounded()))
+    }
+
+    /// US users see miles. Home-club country wins; locale is the fallback when no home is set.
+    func usesMiles(locale: Locale = .current) -> Bool {
+        if let home = homeStop() { return home.dir != nil }
+        if mapStops().contains(where: { $0.dir != nil }) { return true }
+        if visitedStops().contains(where: { $0.stop.dir != nil }) { return true }
+        return Store.localeUsesMiles(locale)
+    }
+
+    static func localeUsesMiles(_ locale: Locale) -> Bool {
+        if locale.region?.identifier == "US" { return true }
+        return locale.measurementSystem == .us
+    }
+
+    /// Passport WIN cell: an em dash until a result is logged.
+    func passportWinLabel(_ stats: MeStats? = nil) -> String {
+        let s = stats ?? derivedStats()
+        return s.games > 0 ? "\(s.win)%" : "—"
+    }
+
+    /// Italic accent phrase after "On the ice, ". Coast-to-coast waits until two clubs.
+    func passportHeadlineAccent(_ stats: MeStats? = nil) -> String {
+        let clubs = (stats ?? derivedStats()).clubs
+        if clubs <= 0 { return "this season" }
+        if clubs == 1 { return "first club" }
+        return "coast to coast"
+    }
+
+    /// Visit-row subtitle: state/province plus city, never the repeated club name.
+    static func stopVisitSubtitle(_ stop: Stop) -> String {
+        let place = stop.city.isEmpty ? stop.club : stop.city
+        if stop.prov.isEmpty { return place }
+        return stop.prov + " · " + place
+    }
+
+    /// Map stop-sheet place line. Directory clubs show city; seed stops keep club + dates.
+    static func stopSheetPlace(_ stop: Stop) -> String {
+        if !stop.city.isEmpty {
+            var line = stop.city
+            if !stop.prov.isEmpty { line += ", " + stop.prov }
+            if !stop.dates.isEmpty { line += " · " + stop.dates }
+            return line.uppercased()
+        }
+        let suffix = stop.dates.isEmpty ? "" : " · " + stop.dates
+        return (stop.club + suffix).uppercased()
     }
 
     /// A stop's record is a win when it reads like "2–0" with more wins than losses.

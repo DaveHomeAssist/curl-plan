@@ -160,6 +160,7 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertEqual(stats.clubs, 5)
         XCTAssertEqual(stats.regions, 3)
         XCTAssertEqual(stats.regionLabel, "PROV")
+        XCTAssertEqual(stats.distanceLabel, "KM")
         XCTAssertTrue(stats.km.hasSuffix("k"), "Winnipeg to Kamloops is well over 1,000 km")
     }
 
@@ -172,6 +173,7 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertEqual(store.mapStops().map(\.id), ["rocket-city-curling-club", "vernon", "winnipeg"],
                        "Home, then first-visit order")
         XCTAssertEqual(store.seasonMapStats(store.mapStops()).regionLabel, "STATES")
+        XCTAssertEqual(store.seasonMapStats(store.mapStops()).distanceLabel, "MI")
     }
 
     func testRecordWins() throws {
