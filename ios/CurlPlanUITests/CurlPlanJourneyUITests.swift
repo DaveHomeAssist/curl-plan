@@ -850,7 +850,8 @@ final class CurlPlanJourneyUITests: XCTestCase {
         if enter.waitForExistence(timeout: 2) { enter.tap() }
         XCTAssertTrue(tab("Passport").waitForExistence(timeout: 8))
         tab("Passport").tap(); app.buttons["curlplan.stop.kelowna"].tap()
-        app.buttons["Write review"].tap()
+        app.buttons["curlplan.club.tab.community"].tap()
+        app.buttons["curlplan.club.review"].tap()
         let field = app.textFields["Review"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         guard (field.value as? String ?? "").isEmpty else { throw XCTSkip("Preserve existing review draft") }
@@ -1215,7 +1216,8 @@ final class CurlPlanJourneyUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .landscapeRight }
         safari.open(URL(string: previewURL + "?controls=review#stop/kelowna")!)
-        XCTAssertTrue(safari.buttons["Write review"].waitForExistence(timeout: 10)); safari.buttons["Write review"].tap()
+        let writeReview = safari.buttons["Write a review"].exists ? safari.buttons["Write a review"] : safari.buttons["Edit your review"]
+        XCTAssertTrue(writeReview.waitForExistence(timeout: 10)); writeReview.tap()
         let field = safari.textViews.firstMatch
         let value = field.value as? String ?? ""
         guard value.isEmpty || value.contains("Great ice, friendly club") else { throw XCTSkip("Preserve existing review draft") }
@@ -1241,7 +1243,8 @@ final class CurlPlanJourneyUITests: XCTestCase {
         func restart() {
             safari.terminate(); safari.launch()
             safari.open(URL(string: previewURL + "?review=" + UUID().uuidString + "#stop/kelowna")!)
-            XCTAssertTrue(safari.buttons["Write review"].waitForExistence(timeout: 10))
+            let cta = safari.buttons["Write a review"].exists ? safari.buttons["Write a review"] : safari.buttons["Edit your review"]
+            XCTAssertTrue(cta.waitForExistence(timeout: 10))
         }
         func rating(_ n: Int) -> XCUIElement {
             safari.descendants(matching: .any)[String(n) + (n == 1 ? " star" : " stars")].firstMatch
@@ -1262,7 +1265,7 @@ final class CurlPlanJourneyUITests: XCTestCase {
             safari.buttons["OK"].tap(); restart()
             XCTAssertFalse(safari.staticTexts["Reviewjuuemg corrected"].exists)
         }
-        safari.buttons["Write review"].tap()
+        (safari.buttons["Write a review"].exists ? safari.buttons["Write a review"] : safari.buttons["Edit your review"]).tap()
         let field = safari.textViews.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         let existing = field.value as? String ?? ""
@@ -1273,7 +1276,7 @@ final class CurlPlanJourneyUITests: XCTestCase {
         if safari.buttons["Hide keyboard"].exists { safari.buttons["Hide keyboard"].tap() }
         rating(3).tap(); assertRating(3)
         safari.webViews.firstMatch.buttons["Close"].tap()
-        restart(); safari.buttons["Write review"].tap()
+        restart(); (safari.buttons["Write a review"].exists ? safari.buttons["Write a review"] : safari.buttons["Edit your review"]).tap()
         XCTAssertEqual(field.value as? String, original); assertRating(3)
         safari.buttons["Save review"].tap()
         XCTAssertTrue(safari.staticTexts[original].waitForExistence(timeout: 5), "Wait for save acknowledgement before terminating Safari")
@@ -1787,6 +1790,172 @@ final class CurlPlanJourneyUITests: XCTestCase {
         XCTAssertTrue(resumed.waitForExistence(timeout: 5))
         XCTAssertEqual(resumed.value as? String, "Sam Ortiz", "Sign-out keeps the edited profile for the next setup")
     }
+
+    /// Audit #6: 0-game win dash, single-club headline, US miles, city subtitles.
+    func testPassportStatsPolishZeroGamesMilesAndCitySubtitles() throws {
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launchEnvironment["CURLPLAN_ACCOUNT_BACKEND_URL"] = "off"
+        app.launch()
+
+        let start = app.buttons["curlplan.onboarding.start"]
+        if !start.waitForExistence(timeout: 3) {
+            XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
+            tab("Passport").tap()
+            app.buttons["Open settings"].tap()
+            confirmSignOut()
+        }
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "Signed-out launch must show onboarding")
+        start.tap()
+
+        let name = app.textFields["curlplan.onboarding.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Pat Lee\n")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from position")
+
+        let search = app.textFields["curlplan.onboarding.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("eau claire\n")
+        let homeClub = app.buttons["curlplan.onboarding.club.eau-claire-curling-club"]
+        XCTAssertTrue(homeClub.waitForExistence(timeout: 5), "Directory search finds Eau Claire")
+        homeClub.tap()
+        tapAfterScrolling(app.buttons["Make it home"], name: "Make it home")
+
+        XCTAssertTrue(app.buttons["curlplan.onboarding.start.clean"].waitForExistence(timeout: 5))
+        tapAfterScrolling(app.buttons["curlplan.onboarding.start.clean"], name: "This phone only")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from start mode")
+        tapAfterScrolling(app.buttons["Looks good"], name: "Looks good")
+        app.buttons["curlplan.onboarding.finish"].tap()
+
+        XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
+        let win = app.descendants(matching: .any)["curlplan.stats.win"]
+        XCTAssertTrue(win.waitForExistence(timeout: 5))
+        XCTAssertEqual(win.value as? String, "—", "Zero logged games must not show 0% WIN")
+        XCTAssertFalse(app.staticTexts["0%"].exists)
+        let hero = app.descendants(matching: .any)["curlplan.passport.hero"]
+        XCTAssertTrue(hero.waitForExistence(timeout: 5))
+        XCTAssertTrue((hero.label).contains("this season"), "Empty season uses early-season headline")
+        XCTAssertFalse(hero.label.contains("coast to coast"))
+
+        tapAfterScrolling(app.buttons["curlplan.home.eau-claire-curling-club"], name: "Home ice tile")
+        XCTAssertTrue(app.buttons["Log visit"].waitForExistence(timeout: 5))
+        app.buttons["Log visit"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        app.buttons["Save"].tap()
+        app.buttons["curlplan.detail.back"].firstMatch.tap()
+
+        XCTAssertTrue(hero.waitForExistence(timeout: 5))
+        XCTAssertTrue(hero.label.contains("first club"), "One logged club drops coast-to-coast copy")
+        XCTAssertFalse(hero.label.contains("coast to coast"))
+        XCTAssertTrue(app.staticTexts["WI · Eau Claire"].waitForExistence(timeout: 5),
+                      "Visit subtitle shows the city, not the repeated club name")
+        XCTAssertFalse(app.staticTexts["WI · Eau Claire Curling Club"].exists)
+
+        tapAfterScrolling(app.buttons["curlplan.map.open.full"], name: "Open season map")
+        XCTAssertTrue(app.buttons["curlplan.map.close"].waitForExistence(timeout: 10))
+        let distance = app.descendants(matching: .any)["curlplan.map.distance"]
+        XCTAssertTrue(distance.waitForExistence(timeout: 5), "US home club shows a distance stat")
+        let distanceText = [distance.label, distance.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(distanceText.contains("MI"), "US home club shows miles, got \(distanceText)")
+        XCTAssertFalse(distanceText.contains("KM"))
+        let pin = app.buttons["curlplan.map.pin.eau-claire-curling-club"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 10))
+        pin.tap()
+        let place = app.descendants(matching: .any)["curlplan.map.stop.place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 5))
+        XCTAssertEqual(place.label, "EAU CLAIRE, WI")
+        XCTAssertFalse(place.label.contains("CURLING CLUB"))
+
+        let proof = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        proof.name = "Q007-passport-stats-polish"; proof.lifetime = .keepAlways; add(proof)
+    }
+
+    /// Audit #5: one review per user per club, no empty default save, edit CTA, prefilled form.
+    func testOneReviewPerClubAndReviewFormPolish() throws {
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launchEnvironment["CURLPLAN_ACCOUNT_BACKEND_URL"] = "off"
+        app.launch()
+        let enter = app.buttons["curlplan.demo.enter"]
+        if enter.waitForExistence(timeout: 3) { enter.tap() }
+        XCTAssertTrue(tab("Passport").waitForExistence(timeout: 8))
+        tab("Passport").tap()
+        app.buttons["curlplan.stop.kelowna"].tap()
+        XCTAssertTrue(app.buttons["curlplan.club.tab.community"].waitForExistence(timeout: 5))
+        app.buttons["curlplan.club.tab.community"].tap()
+
+        let reviewCTA = app.buttons["curlplan.club.review"]
+        XCTAssertTrue(reviewCTA.waitForExistence(timeout: 5))
+        if reviewCTA.label == "Edit your review" {
+            reviewCTA.tap()
+            XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 3))
+            app.buttons["Close"].tap()
+            let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "curlplan.review.actions.")).firstMatch
+            for _ in 0..<5 {
+                if actions.isHittable { break }
+                app.swipeUp()
+            }
+            actions.tap(); app.buttons["Delete review"].tap()
+            app.alerts.buttons["Delete review"].tap()
+            XCTAssertTrue(reviewCTA.waitForExistence(timeout: 5))
+        }
+        XCTAssertEqual(reviewCTA.label, "Write a review")
+        reviewCTA.tap()
+
+        let save = app.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertFalse(save.isEnabled, "An untouched default review cannot be saved")
+        app.buttons["4 stars"].tap()
+        XCTAssertTrue(save.isEnabled, "A star tap is enough to save")
+        app.buttons["Close"].tap()
+
+        reviewCTA.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertTrue(save.isEnabled, "Closing keeps the tapped-star draft")
+        app.buttons["Discard draft"].tap()
+        XCTAssertTrue(app.buttons["Discard draft"].waitForExistence(timeout: 3))
+        app.buttons["Discard draft"].tap()
+
+        reviewCTA.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertFalse(save.isEnabled, "A fresh form still needs a star tap or text")
+        let field = app.textFields["Review"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        let note = "Club review " + UUID().uuidString.prefix(8)
+        field.tap(); field.typeText(String(note)); hideAuditKeyboard()
+        XCTAssertTrue(save.isEnabled, "Review text is enough to save")
+        save.tap()
+
+        XCTAssertTrue(reviewCTA.waitForExistence(timeout: 5))
+        XCTAssertEqual(reviewCTA.label, "Edit your review")
+        XCTAssertTrue(app.staticTexts[String(note)].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "curlplan.review.actions.")).count, 1)
+
+        reviewCTA.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertEqual(field.value as? String, String(note), "Edit your review pre-populates the existing text")
+        field.tap(); field.typeText(" edited"); hideAuditKeyboard()
+        app.buttons["2 stars"].tap()
+        save.tap()
+        XCTAssertTrue(app.staticTexts[String(note) + " edited"].waitForExistence(timeout: 3))
+        XCTAssertEqual(reviewCTA.label, "Edit your review")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "curlplan.review.actions.")).count, 1, "Saving again must not stack a second review")
+
+        let proof = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        proof.name = "Q006-one-review-per-club"; proof.lifetime = .keepAlways; add(proof)
+
+        let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "curlplan.review.actions.")).firstMatch
+        for _ in 0..<5 {
+            if actions.isHittable { break }
+            app.swipeUp()
+        }
+        actions.tap(); app.buttons["Delete review"].tap()
+        app.alerts.buttons["Delete review"].tap()
+        XCTAssertEqual(reviewCTA.label, "Write a review")
+    }
+
 
     private func openTab(_ id: String, title: String) {
         let tabButton = tab(title == "Locker Room" ? "Locker" : title)

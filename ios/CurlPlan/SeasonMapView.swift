@@ -416,7 +416,8 @@ struct SeasonMapView: View {
                 VRule()
                 statCell("\(s.regions)", s.regionLabel)
                 VRule()
-                statCell(s.km, "KM")
+                statCell(s.km, s.distanceLabel)
+                    .accessibilityIdentifier("curlplan.map.distance")
                 VRule()
                 statCell("\(s.met)", "MET", accent: true)
             }
@@ -453,7 +454,6 @@ struct SeasonMapView: View {
         let peopleLabel = names.count > 1 ? names.dropLast().joined(separator: ", ") + " & " + names.last!
             : (names.first ?? "No one logged here yet")
         let idx = stops.firstIndex { $0.id == st.id } ?? 0
-        let where_ = st.dates.isEmpty ? (st.city.isEmpty ? "" : " · " + st.city.uppercased() + ", " + st.prov) : " · " + st.dates
         let record = st.record != "—" ? st.record : (visits > 0 ? "\(visits) \(visits == 1 ? "visit" : "visits")" : "—")
         return sheet {
             HStack(alignment: .top, spacing: 13) {
@@ -464,7 +464,8 @@ struct SeasonMapView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(st.name).font(.serif(25)).foregroundStyle(settings.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text((st.club + where_).uppercased()).font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                    Text(Store.stopSheetPlace(st)).font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                        .accessibilityIdentifier("curlplan.map.stop.place")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)

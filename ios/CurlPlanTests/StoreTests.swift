@@ -188,6 +188,26 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(s.saveReview("kelowna", draft: draft, editingID: review.id))
     }
 
+    func testOneReviewPerClubRejectsEmptyAndUpdatesExisting() {
+        let s = Store(); s.exploreDemo()
+        XCTAssertFalse(s.saveReview("kelowna", draft: ReviewDraft()), "Untouched default 5★ with no text must not save")
+        XCTAssertTrue(s.reviews("kelowna").isEmpty)
+        XCTAssertTrue(s.saveReview("kelowna", draft: ReviewDraft(stars: 4, note: "", starsTouched: true)))
+        let first = s.reviews("kelowna")[0]
+        XCTAssertEqual(s.reviews("kelowna").count, 1)
+        XCTAssertEqual(first.stars, 4)
+        XCTAssertTrue(s.saveReview("kelowna", draft: ReviewDraft(stars: 5, note: "updated ice")))
+        XCTAssertEqual(s.reviews("kelowna").count, 1, "A second save updates the existing review")
+        XCTAssertEqual(s.reviews("kelowna")[0].id, first.id)
+        XCTAssertEqual(s.reviews("kelowna")[0].stars, 5)
+        XCTAssertEqual(s.reviews("kelowna")[0].note, "updated ice")
+        XCTAssertEqual(s.myReview("kelowna")?.id, first.id)
+        s.addStopReview("kelowna", stars: 2, note: "via helper")
+        XCTAssertEqual(s.reviews("kelowna").count, 1)
+        XCTAssertEqual(s.reviews("kelowna")[0].stars, 2)
+        XCTAssertEqual(Store().reviews("kelowna").count, 1)
+    }
+
     func testDetailLinksAndNavigationRecovery() {
         let s = Store(); s.exploreDemo()
         let router = Router(defaults: Store.defaults)
@@ -396,6 +416,50 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(st.win, 50)
         XCTAssertEqual(st.clubs, 1)
         XCTAssertEqual(st.prov, 1)
+        XCTAssertEqual(s.passportWinLabel(), "50%")
+        XCTAssertEqual(s.passportHeadlineAccent(), "first club")
+    }
+
+    func testPassportPolishZeroGamesSingleClubAndCitySubtitle() throws {
+        let s = Store()
+        s.startLocalSeason(DeviceProfile(name: "Pat", role: "Skip", exp: "Veteran", clubId: "rocket-city-curling-club"))
+        XCTAssertEqual(s.derivedStats().games, 0)
+        XCTAssertEqual(s.passportWinLabel(), "—")
+        XCTAssertEqual(s.passportHeadlineAccent(), "this season")
+        XCTAssertTrue(s.usesMiles(locale: Locale(identifier: "en_CA")))
+        let home = try XCTUnwrap(s.homeStop())
+        XCTAssertEqual(Store.stopVisitSubtitle(home), "AL · Huntsville")
+        XCTAssertEqual(Store.stopSheetPlace(home), "HUNTSVILLE, AL")
+        XCTAssertFalse(Store.stopVisitSubtitle(home).contains("Rocket City"))
+        s.addVisit(home.id, date: "2026-12-05", note: "")
+        XCTAssertEqual(s.passportHeadlineAccent(), "first club")
+        s.addVisit("duluth-curling-club", date: "2026-12-12", note: "")
+        XCTAssertEqual(s.passportHeadlineAccent(), "coast to coast")
+        s.addResult(body: "", scoreFor: 7, scoreAgainst: 4, vs: "North")
+        XCTAssertEqual(s.passportWinLabel(), "100%")
+        let stats = s.seasonMapStats(s.mapStops())
+        XCTAssertEqual(stats.distanceLabel, "MI")
+        XCTAssertEqual(stats.regionLabel, "STATES", "Region labels stay on the existing STATES/PROV rule")
+    }
+
+    func testDemoSeasonKeepsKilometresAndSeedStopSubtitles() throws {
+        let s = Store(); s.exploreDemo()
+        XCTAssertFalse(s.usesMiles(locale: Locale(identifier: "en_US")))
+        XCTAssertEqual(s.passportWinLabel(), "—")
+        let kelowna = try XCTUnwrap(s.stop("kelowna"))
+        XCTAssertEqual(Store.stopVisitSubtitle(kelowna), "BC · Kelowna Curling Club")
+        XCTAssertEqual(Store.stopSheetPlace(kelowna), "KELOWNA CURLING CLUB · JAN 9–11")
+        XCTAssertEqual(s.seasonMapStats(s.mapStops()).distanceLabel, "KM")
+    }
+
+    func testCanadianLocaleWithoutHomeClubKeepsKilometresAfterUSVisit() {
+        let s = Store()
+        s.startLocalSeason(DeviceProfile(name: "Pat", role: "Skip", exp: "First season", clubId: nil))
+        XCTAssertNil(s.homeStop())
+        s.addVisit("eau-claire-curling-club", date: "2026-12-05", note: "")
+        XCTAssertFalse(s.usesMiles(locale: Locale(identifier: "en_CA")),
+                       "A Canadian-locale season with no home club stays on kilometres after a US visit")
+        XCTAssertTrue(s.usesMiles(locale: Locale(identifier: "en_US")))
     }
 
     func testDemoLoggedStopsExcludeSampleLocationPin() {

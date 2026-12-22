@@ -598,8 +598,11 @@ struct StopDetailView: View {
             }
             .accessibilityHidden(true)
         }
-        Button { active = .review } label: {
-            Text("Write a review").font(.grotesk(14, .bold)).foregroundStyle(settings.ink)
+        let mine = store.myReview(stop.id)
+        Button {
+            if let mine { editingReview = mine } else { active = .review }
+        } label: {
+            Text(mine == nil ? "Write a review" : "Edit your review").font(.grotesk(14, .bold)).foregroundStyle(settings.ink)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(settings.ink, lineWidth: 1.5))
                 .contentShape(Rectangle())
@@ -794,33 +797,38 @@ private struct WriteReviewSheet: View {
     @State private var confirmingDiscard = false
     @State private var saveFailed = false
 
+    private var updatingExisting: Bool { editingReview != nil || store.myReview(stopID) != nil }
+
     var body: some View {
-        CreateScaffold(title: editingReview == nil ? "Write a review" : "Edit review",
+        CreateScaffold(title: updatingExisting ? "Edit review" : "Write a review",
                        subtitle: "Saved on this device. Close keeps your draft.",
-                       canSave: (1...5).contains(draft.stars), onCancel: { dismiss() },
+                       canSave: store.reviewCanPublish(draft, updatingExisting: updatingExisting), onCancel: { dismiss() },
                        onSave: {
-                           if store.saveReview(stopID, draft: draft, editingID: editingReview?.id) { dismiss() }
+                           if store.saveReview(stopID, draft: draft, editingID: editingReview?.id ?? store.myReview(stopID)?.id) { dismiss() }
                            else { saveFailed = true }
                        }, cancelTitle: "Close") {
             VStack(alignment: .leading, spacing: 6) {
                 Text("RATING").font(.mono(10, .medium)).tracking(1.5).foregroundStyle(settings.muted)
-                StarPicker(rating: $draft.stars)
+                StarPicker(rating: $draft.stars) { draft.starsTouched = true }
             }
-            CPTextArea(label: "Review", text: $draft.note, placeholder: "Great ice, friendly club, fast bar service.")
+            CPTextArea(label: "Review", text: $draft.note, placeholder: "Great ice, friendly club, fast bar service.", dimPlaceholder: true)
             Button("Discard draft", role: .destructive) { confirmingDiscard = true }
         }
         .onAppear {
             guard !loaded else { return }
-            draft = store.state.reviewDrafts[store.reviewDraftKey(stopID, editingID: editingReview?.id)]
-                ?? editingReview.map { ReviewDraft(stars: $0.stars, note: $0.note) } ?? ReviewDraft()
+            let existing = editingReview ?? store.myReview(stopID)
+            draft = store.state.reviewDrafts[store.reviewDraftKey(stopID, editingID: existing?.id)]
+                ?? existing.map { ReviewDraft(stars: $0.stars, note: $0.note, starsTouched: true) }
+                ?? store.state.reviewDrafts[store.reviewDraftKey(stopID)]
+                ?? ReviewDraft()
             loaded = true
         }
         .onChange(of: draft) { _, value in
-            if loaded { store.saveReviewDraft(stopID, draft: value, editingID: editingReview?.id) }
+            if loaded { store.saveReviewDraft(stopID, draft: value, editingID: editingReview?.id ?? store.myReview(stopID)?.id) }
         }
         .confirmationDialog("Discard this draft?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button("Discard draft", role: .destructive) {
-                store.discardReviewDraft(stopID, editingID: editingReview?.id)
+                store.discardReviewDraft(stopID, editingID: editingReview?.id ?? store.myReview(stopID)?.id)
                 dismiss()
             }
             Button("Keep editing", role: .cancel) {}

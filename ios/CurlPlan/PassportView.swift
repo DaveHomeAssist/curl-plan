@@ -118,10 +118,11 @@ struct PassportView: View {
         VStack(alignment: .leading, spacing: 3) {
             Eyebrow(text: store.isDemo ? "Demo season" : store.backendAccountID != nil ? "Your season" : "Your device log")
             (Text("On the ice, ")
-                + Text("coast to coast").foregroundColor(settings.accent).italic())
+                + Text(store.passportHeadlineAccent()).foregroundColor(settings.accent).italic())
                 .font(.serif(34))
                 .foregroundColor(settings.ink)
                 .lineSpacing(1)
+                .accessibilityIdentifier("curlplan.passport.hero")
         }
     }
 
@@ -134,7 +135,8 @@ struct PassportView: View {
                     StatCell(value: "\(s.prov)", label: "PROV")
                     StatCell(value: "\(s.games)", label: "GAMES")
                         .accessibilityIdentifier("curlplan.stats.games")
-                    StatCell(value: "\(s.win)%", label: "WIN", accent: true)
+                    StatCell(value: store.passportWinLabel(s), label: "WIN", accent: true)
+                        .accessibilityIdentifier("curlplan.stats.win")
                 }
                 .padding(.horizontal, 8)
             } else {
@@ -146,7 +148,8 @@ struct PassportView: View {
                     StatCell(value: "\(s.games)", label: "GAMES")
                         .accessibilityIdentifier("curlplan.stats.games")
                     VRule()
-                    StatCell(value: "\(s.win)%", label: "WIN", accent: true)
+                    StatCell(value: store.passportWinLabel(s), label: "WIN", accent: true)
+                        .accessibilityIdentifier("curlplan.stats.win")
                 }
             }
         }
@@ -225,7 +228,7 @@ struct VisitedStopTile: View {
             StopCode(stop.code)
             VStack(alignment: .leading, spacing: 2) {
                 Text(stop.name).font(.grotesk(15, .bold)).foregroundStyle(settings.ink)
-                Text("\(stop.prov) · \(stop.club)").font(.mono(11, .medium)).foregroundStyle(settings.muted)
+                Text(Store.stopVisitSubtitle(stop)).font(.mono(11, .medium)).foregroundStyle(settings.muted)
             }
             Spacer(minLength: 8)
             Text("\(count) \(count == 1 ? "visit" : "visits")").font(.serif(17)).foregroundStyle(settings.ink)
