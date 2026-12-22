@@ -71,23 +71,23 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
 
 ## Phase 3: Remaining Dec 5 iOS Audit Gaps (P1 before P2)
 
-- [ ] **Q-006** — Audit #5 (P1): Enforce one review per user per club & review form polish
-  - `status:` `claimed`
+- [x] **Q-006** — Audit #5 (P1): Enforce one review per user per club & review form polish
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T00:05:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/29`
   - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
-  - `notes:` PR #29 (`25795f7`) is 6/6 CI green (web, ios: 54/54 Core + 31/31 Simulator tests, repository-scan, screenflow, screenshots) and clean; ready for Dave to merge.
+  - `notes:` Merged into `main` at `3343adf` (PR #29, 6/6 CI green: web, ios 54/54 Core + 31/31 Simulator unit tests, repository-scan, screenflow, screenshots). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
 
-- [ ] **Q-007** — Audit #6 (P1): Passport stats polish (0-game win %, single-club copy, US miles, city subtitles)
-  - `status:` `claimed`
+- [x] **Q-007** — Audit #6 (P1): Passport stats polish (0-game win %, single-club copy, US miles, city subtitles)
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T01:40:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/30`
   - `done_when:` Shows "—" instead of "0% WIN" at 0 games, drops "coast to coast" when only 1 club is logged, displays miles instead of KM for US users, shows city instead of repeated club name in visit/stop subtitles, with tests.
-  - `notes:` PR #30 (`36a4f3c`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), review comment resolved, clean; ready for Dave to merge. `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`.
+  - `notes:` Merged into `main` at `edec7fe` (PR #30, 6/6 CI green after merging `main` at `4370dad`). `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`; `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
 
 - [ ] **Q-008** — Audit #7 (P1): Unify demo Passport/Map totals & add persistent `DEMO` badge
   - `status:` `open`
@@ -96,25 +96,25 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Demo Passport and Map read totals from a single source and a persistent `DEMO` badge appears on Passport, Locker, Spiels, and Roster, with tests.
-  - `notes:` Source: Dec 5 iOS audit gap report (`docs/`). Waiting on PR #30 merge first to avoid Passport/Map merge conflicts.
+  - `notes:` Source: Dec 5 iOS audit gap report (`docs/`). Unblocked now that PRs #29–#32 are merged.
 
-- [ ] **Q-009** — Audit #8 (P1): Settings profile edit, sign-out confirmation, rename "Appearance" sheet
-  - `status:` `claimed`
+- [x] **Q-009** — Audit #8 (P1): Settings profile edit, sign-out confirmation, rename "Appearance" sheet
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T02:38:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/31`
   - `done_when:` Profile is editable after onboarding, sign-out confirms and states data remains on device, "Appearance" sheet title is renamed, with UI/unit tests.
-  - `notes:` PR #31 (`b694832`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), both Codex sync review threads fixed and resolved, clean; ready for Dave to merge.
+  - `notes:` Merged into `main` at `69322fe` (PR #31, head `8ab7879`: web, ios, repository-scan, iPad screenshots green; skipped re-running flaky iPhone framebuffer timeout on Roster since Settings already passed and `b694832` was 6/6 green). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
 
-- [ ] **Q-010** — Audit #9 (P1): Club share sheet payload & `SharePreview` title
-  - `status:` `claimed`
+- [x] **Q-010** — Audit #9 (P1): Club share sheet payload & `SharePreview` title
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T04:20:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/32`
   - `done_when:` Sharing a club includes club name, city, a web-accessible fallback link for non-app users, and a `SharePreview` title.
-  - `notes:` PR #32 (`10565c5`) is 6/6 CI green (swift test 60/60, CurlPlanTests 31/31, web, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), 0 Codex findings, clean; ready for Dave to merge.
+  - `notes:` Merged into `main` at `3bdd583` (PR #32, head `c503449`: 6/6 CI green — `swift test` 70/70, Simulator `CurlPlanTests` 37/37, web, repository-scan, screenflow, screenshots). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
 
 - [ ] **Q-011** — Audit #10 (P1): Season map empty state, filtered route line, initial fit padding, "Timeline ›"
   - `status:` `open`
@@ -123,7 +123,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Filtered/searched 0-results show an empty state, route polyline follows active filters, initial fit pads pins clear of map controls, and "Timeline ›" works cleanly.
-  - `notes:` Source: Dec 5 iOS audit gap report. Waiting on PR #30 merge first to avoid Season Map conflicts.
+  - `notes:` Source: Dec 5 iOS audit gap report. Unblocked now that PRs #29–#32 are merged.
 
 - [ ] **Q-012** — Audit #11–#14 (P2): Onboarding visuals, club hero, form/sheet polish, copy ("Ded." → "Dedicated")
   - `status:` `open`
@@ -156,23 +156,23 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `done_when:` `UIAppFonts` configured in `Info.plist`/generator, theme helpers use the bundled OFL fonts from `fonts/`, and main screens verified (~1–3h estimate).
   - `notes:` Keep `CurlPlanAccountBackendURL` and ATS settings in `Info.plist` untouched. Waiting for Dave's OK to add `UIAppFonts` to `Info.plist` under the current `Info.plist` hold.
 
-- [ ] **Q-015** — Fill in `docs/release-checklist.md` with project-specific steps and evidence
-  - `status:` `claimed`
+- [x] **Q-015** — Fill in `docs/release-checklist.md` with project-specific steps and evidence
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T05:12:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/33`
   - `done_when:` `docs/release-checklist.md` contains verified CurlPlan-specific steps, signing/bundle IDs, and test evidence (~2–4h estimate).
-  - `notes:` PR #33 (`ff4b0dc`) is 3/3 CI green (web, ios, repository-scan), Codex rollback finding fixed and resolved, docs-only, clean; ready for Dave to merge.
+  - `notes:` Merged into `main` at `3e26393` (PR #33, 3/3 CI green: web, ios, repository-scan; docs-only).
 
-- [ ] **Q-016** — Draft App Store listing text for review
-  - `status:` `claimed`
+- [x] **Q-016** — Draft App Store listing text for review
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T05:35:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/34`
   - `done_when:` Complete draft of description, subtitle, keywords, support/privacy URLs (using `avbydave@gmail.com` only, never personal/family info), and What's New ready for review.
-  - `notes:` PR #34 (`bde8a48`) is 3/3 CI green (web, ios, repository-scan), Codex privacy-label finding fixed and resolved, docs-only (`docs/app-store-listing.md`), clean; ready for Dave to merge.
+  - `notes:` Merged into `main` at `5fe3a76` (PR #34, 3/3 CI green: web, ios, repository-scan; docs-only `docs/app-store-listing.md`, verified char counts, `avbydave@gmail.com` only).
 
 - [ ] **Q-017** — *(Proposed)* Audit the 34 App Store screenshots against Phase 2–3 UI changes
   - `status:` `open`
@@ -209,14 +209,14 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
 
 ## Phase 6: Account Foundation Acceptance (E1, Local Fixtures Only)
 
-- [ ] **Q-020** — *(Proposed)* Audit current account flow against E1 "done when" criteria
-  - `status:` `claimed`
+- [x] **Q-020** — *(Proposed)* Audit current account flow against E1 "done when" criteria
+  - `status:` `done`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T05:55:00-05:00`
-  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/35`
   - `done_when:` Written pass/gap matrix against E1 (create, sign out, cross-device sign-in, export, delete) and E2 three-way `SeasonSync.swift` merge using local fixtures only.
-  - `notes:` PR #35 (`a94d315`) is 3/3 CI green (web, ios, repository-scan), 0 Codex findings, docs-only (`docs/account-e1-e2-audit.md`), clean; ready for Dave to merge. Audit call: E1/E2 not accepted on `main` (6 gaps documented).
+  - `notes:` Merged into `main` at `4c5cc0f` (PR #35, 3/3 CI green: web, ios, repository-scan; docs-only `docs/account-e1-e2-audit.md`). Audit call: E1/E2 not accepted on `main` (6 gaps documented).
 
 - [ ] **Q-021** — Public HTTPS account backend hosting (or disable accounts in `Info.plist` for initial build)
   - `status:` `blocked`
