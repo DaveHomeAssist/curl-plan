@@ -366,4 +366,18 @@ assert.equal(app.store.addedSpiels.find(e=>e.id===lessonEvent).preparation,lesso
   while(timers.length) timers.shift()();
   assert.equal(nodes.get("sheet2").hidden,false,"A prior close timer must not hide a reopened dialog");
 }
+{
+  const app = launch();
+  app.auth.session = "local";
+  app.auth.profile = app.cleanProfile({ name:"Pat Lee", role:"Vice", exp:"Veteran", clubId:null });
+  app.saveAuth();
+  app.refreshMe();
+  assert.equal(app.updateProfile({ name:"  Sam   Ortiz ", role:"Lead", exp:"First season", clubId:null }), true);
+  assert.equal(app.auth.profile.name, "Sam Ortiz");
+  assert.equal(app.me.name, "Sam Ortiz");
+  assert.equal(app.updateProfile({ name:" ", role:"Skip", exp:"Veteran", clubId:null }), false);
+  app.signOut();
+  assert.equal(app.auth.session, null);
+  assert.equal(app.auth.profile.name, "Sam Ortiz", "Sign-out keeps the profile for the next setup");
+}
 console.log("verify-record-recovery: draft reload, correction, rating, ownership, safe deletion, merge, validation, storage failure, account isolation and dialog focus passed");

@@ -198,4 +198,26 @@ final class OnboardingSeasonMapTests: XCTestCase {
         XCTAssertNotNil(reviews.first?.local, "Your local review comes first")
         XCTAssertEqual(reviews.first?.stars, 4)
     }
+
+    func testProfileEditPersistsAndLeavesSeasonRecordsAlone() throws {
+        let store = Store()
+        store.startLocalSeason(DeviceProfile(name: "Pat Lee", role: "Vice", exp: "Veteran",
+                                             clubId: "rocket-city-curling-club"))
+        store.addVisit("rocket-city-curling-club", date: "2026-12-05", note: "League night")
+        let records = store.state
+        XCTAssertFalse(store.updateProfile(DeviceProfile(name: "", role: "Skip", exp: "Veteran", clubId: nil)))
+        XCTAssertTrue(store.updateProfile(DeviceProfile(name: "Sam Ortiz", role: "Lead", exp: "First season",
+                                                        clubId: "duluth-curling-club")))
+        XCTAssertEqual(store.me.name, "Sam Ortiz")
+        XCTAssertEqual(store.homeStop()?.id, "duluth-curling-club")
+        XCTAssertEqual(store.state, records)
+        let reopened = Store()
+        XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz")
+        XCTAssertEqual(reopened.visits("rocket-city-curling-club").first?.note, "League night")
+        reopened.signOut()
+        XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz")
+        let resumed = Store()
+        resumed.startLocalSeason(try XCTUnwrap(resumed.deviceProfile), fresh: false)
+        XCTAssertEqual(resumed.visits("rocket-city-curling-club").count, 1, "Sign-out leaves the local season on the device")
+    }
 }

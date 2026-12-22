@@ -469,6 +469,35 @@ final class StoreTests: XCTestCase {
         XCTAssertNotNil(s.allPosts.first?.at)
     }
 
+    func testProfileEditPersistsWithoutTouchingSeasonRecords() throws {
+        let s = Store()
+        let profile = DeviceProfile(name: "Pat Lee", role: "Vice", exp: "Veteran", clubId: "rocket-city-curling-club")
+        s.startLocalSeason(profile)
+        s.addVisit("rocket-city-curling-club", date: "2026-12-05", note: "League night")
+        let records = s.state
+        XCTAssertFalse(s.updateProfile(DeviceProfile(name: "  ", role: "Skip", exp: "Veteran", clubId: nil)))
+        XCTAssertEqual(s.deviceProfile?.name, "Pat Lee")
+        XCTAssertTrue(s.updateProfile(DeviceProfile(name: "  Sam   Ortiz ", role: "Lead", exp: "First season",
+                                                    clubId: "duluth-curling-club")))
+        XCTAssertEqual(s.deviceProfile?.name, "Sam Ortiz")
+        XCTAssertEqual(s.currentUser()?.role, "Lead")
+        XCTAssertEqual(s.homeStop()?.id, "duluth-curling-club")
+        XCTAssertEqual(s.state, records, "Profile edits must not rewrite season records")
+        let reopened = Store()
+        XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz")
+        XCTAssertEqual(reopened.deviceProfile?.clubId, "duluth-curling-club")
+        XCTAssertEqual(reopened.visits("rocket-city-curling-club").count, 1)
+        reopened.signOut()
+        XCTAssertEqual(reopened.deviceProfile?.name, "Sam Ortiz", "Sign-out keeps the profile so setup can prefill it")
+        XCTAssertEqual(Store().visits("rocket-city-curling-club").count, 1, "Local season records remain after sign-out")
+    }
+
+    func testDemoSessionCannotEditTheSampleProfile() {
+        let s = Store(); s.exploreDemo()
+        XCTAssertFalse(s.updateProfile(DeviceProfile(name: "Pat Lee", role: "Vice", exp: "Veteran", clubId: nil)))
+        XCTAssertEqual(s.currentUser()?.name, s.me.name)
+    }
+
     func testLegacyCredentialRecordIsPurged() {
         let legacy = #"{"users":[{"id":"legacy","name":"Ada","email":"a@x.co","passHash":"unsafe","club":"A","role":"Skip","prov":"BC"}],"session":"legacy"}"#
         Store.defaults.set(Data(legacy.utf8), forKey: "cp.auth.v1")

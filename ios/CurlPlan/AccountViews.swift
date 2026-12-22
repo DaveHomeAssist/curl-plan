@@ -185,6 +185,7 @@ struct AccountSettingsSection: View {
     @State private var credential: AccountCredentialMode?
     @State private var message = ""
     @State private var confirmDelete = false
+    @State private var confirmSignOut = false
     @State private var exportDocument = BackupDocument(data: Data())
     @State private var exporting = false
     @State private var working = false
@@ -214,6 +215,20 @@ struct AccountSettingsSection: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The server deletes the account and its season. This phone keeps its copy of the season as a device-only backup you can export.")
+        }
+        .alert("Sign out?", isPresented: $confirmSignOut) {
+            Button("Sign out", role: .destructive) {
+                Task {
+                    working = true
+                    message = await sync.signOut()
+                    working = false
+                    onSignedOut()
+                }
+            }
+            .accessibilityIdentifier("curlplan.signout.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your season stays in your account. Unsynced changes remain on this device.")
         }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
                       defaultFilename: "CurlPlan account data") { result in
@@ -250,14 +265,7 @@ struct AccountSettingsSection: View {
             .fixedSize(horizontal: false, vertical: true)
         HStack(spacing: 8) {
             pill("Download my data", disabled: working) { Task { await download() } }
-            pill("Sign out", disabled: working) {
-                Task {
-                    working = true
-                    message = await sync.signOut()
-                    working = false
-                    onSignedOut()
-                }
-            }
+            pill("Sign out", disabled: working) { confirmSignOut = true }
             .accessibilityIdentifier("curlplan.account.signout")
         }
         Button("Delete account…", role: .destructive) { confirmDelete = true }

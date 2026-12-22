@@ -66,6 +66,17 @@ final class AccountSyncTests: XCTestCase {
         XCTAssertEqual(SeasonMerge.merge(base: merged, local: merged, remote: merged), merged)
     }
 
+    func testProfileMergeTakesTheChangedSideAndPrefersThisDeviceOnConflict() {
+        let base = AccountSeasonProfile(device: pat)
+        var local = base; local.name = "Pat Lee"
+        var remote = base; remote.name = "Sam Ortiz"; remote.role = "Lead"
+        XCTAssertEqual(SeasonMerge.profile(base: base, local: base, remote: remote).name, "Sam Ortiz")
+        XCTAssertEqual(SeasonMerge.profile(base: base, local: local, remote: base).name, "Pat Lee")
+        XCTAssertEqual(SeasonMerge.profile(base: base, local: local, remote: remote).name, "Pat Lee",
+                       "When both devices edit the profile, this device wins")
+        XCTAssertEqual(SeasonMerge.profile(base: nil, local: local, remote: remote).name, "Pat Lee")
+    }
+
     func testMergeFromEmptyBaseIsAUnion() {
         var local = AppState(); local.visits["a"] = [VisitEntry(date: "d", note: "l", at: 1)]
         var remote = AppState(); remote.visits["b"] = [VisitEntry(date: "d", note: "r", at: 2)]
@@ -95,6 +106,12 @@ final class AccountSyncTests: XCTestCase {
         XCTAssertTrue(store.curlers.isEmpty && store.allPosts.isEmpty)
         XCTAssertEqual(store.homeStop()?.id, "rocket-city-curling-club", "Accounts keep their directory home ice")
         XCTAssertEqual(store.currentUser()?.role, "Vice")
+
+        XCTAssertTrue(store.updateProfile(DeviceProfile(name: "Sam Ortiz", role: "Lead", exp: "First season",
+                                                        clubId: "duluth-curling-club")))
+        XCTAssertEqual(store.seasonPayload().profile.name, "Sam Ortiz")
+        XCTAssertEqual(store.currentUser()?.name, "Sam Ortiz")
+        XCTAssertEqual(store.homeStop()?.id, "duluth-curling-club")
     }
 
     // MARK: Device-only bucket is not inherited (P0-3)

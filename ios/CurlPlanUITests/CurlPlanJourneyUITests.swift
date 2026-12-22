@@ -953,7 +953,7 @@ final class CurlPlanJourneyUITests: XCTestCase {
         app.buttons["curlplan.detail.back"].tap(); app.buttons["Open settings"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "DEMO SESSION")).firstMatch.exists)
         XCTAssertGreaterThanOrEqual(app.buttons["Sign out"].frame.height, 44)
-        app.buttons["Sign out"].tap()
+        confirmSignOut()
         XCTAssertTrue(enter.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Accounts and cloud sync are not live yet")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Real account recovery, deletion, and cross-device restore")).firstMatch.exists)
@@ -981,6 +981,8 @@ final class CurlPlanJourneyUITests: XCTestCase {
         let settingsProof = XCTAttachment(screenshot: safari.webViews.firstMatch.screenshot())
         settingsProof.name = "A6-web-settings"; settingsProof.lifetime = .keepAlways; add(settingsProof)
         safari.buttons["Sign out"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(safari.staticTexts["Your local season data remains on this device."].waitForExistence(timeout: 5))
+        safari.buttons["Sign out now"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(enter.waitForExistence(timeout: 5))
         XCTAssertTrue(safari.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Accounts and cloud sync are not live yet")).firstMatch.exists)
         XCTAssertTrue(safari.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Real account recovery, deletion, and cross-device restore")).firstMatch.exists)
@@ -1559,7 +1561,7 @@ final class CurlPlanJourneyUITests: XCTestCase {
             XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
             tab("Passport").tap()
             app.buttons["Open settings"].tap()
-            app.buttons["Sign out"].tap()
+            confirmSignOut()
         }
         XCTAssertTrue(enter.waitForExistence(timeout: 10), "Signed-out launch must show the demo gate")
         capture("demo-gate")
@@ -1616,7 +1618,7 @@ final class CurlPlanJourneyUITests: XCTestCase {
             XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
             tab("Passport").tap()
             app.buttons["Open settings"].tap()
-            app.buttons["Sign out"].tap()
+            confirmSignOut()
         }
         XCTAssertTrue(start.waitForExistence(timeout: 10), "Signed-out launch must show onboarding")
         capture("onboarding-1-welcome")
@@ -1707,6 +1709,85 @@ final class CurlPlanJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["curlplan.club.tab.overview"].waitForExistence(timeout: 10), "A directory club opens its club page")
     }
 
+    /// Audit #8: edit the onboarded profile from Settings, keep season data across a
+    /// cancelled sign-out, and confirm the sheet is titled Settings.
+    func testSettingsProfileEditAndSignOutConfirmation() throws {
+        app.terminate()
+        app.launchEnvironment["CURLPLAN_ACCOUNT_BACKEND_URL"] = "off"
+        app.launchArguments = ["-curlplan-account-backend-off"]
+        app.launch()
+        XCUIDevice.shared.orientation = .portrait
+
+        let start = app.buttons["curlplan.onboarding.start"]
+        if !start.waitForExistence(timeout: 3) {
+            XCTAssertTrue(tab("Passport").waitForExistence(timeout: 10))
+            tab("Passport").tap()
+            app.buttons["Open settings"].tap()
+            confirmSignOut()
+        }
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        let name = app.textFields["curlplan.onboarding.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("Pat Lee\n")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from position")
+        let search = app.textFields["curlplan.onboarding.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("rocket\n")
+        let rocket = app.buttons["curlplan.onboarding.club.rocket-city-curling-club"]
+        XCTAssertTrue(rocket.waitForExistence(timeout: 5))
+        rocket.tap()
+        tapAfterScrolling(app.buttons["Make it home"], name: "Make it home")
+        tapAfterScrolling(app.buttons["curlplan.onboarding.start.clean"], name: "This phone only")
+        tapAfterScrolling(app.buttons["Continue"], name: "Continue from start mode")
+        tapAfterScrolling(app.buttons["Looks good"], name: "Looks good")
+        app.buttons["curlplan.onboarding.finish"].tap()
+        XCTAssertTrue(app.buttons["curlplan.home.rocket-city-curling-club"].waitForExistence(timeout: 10))
+
+        app.buttons["Open settings"].tap()
+        XCTAssertTrue(app.staticTexts["curlplan.settings.title"].waitForExistence(timeout: 5)
+                      || app.staticTexts["Settings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Appearance"].exists)
+        tapAfterScrolling(app.buttons["curlplan.profile.edit"], name: "Edit profile")
+        let profileName = app.textFields["curlplan.profile.name"]
+        XCTAssertTrue(profileName.waitForExistence(timeout: 5))
+        profileName.tap()
+        profileName.press(forDuration: 1.0)
+        if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
+        profileName.typeText("Sam Ortiz")
+        app.buttons["curlplan.profile.role.lead"].tap()
+        let clubSearch = app.textFields["curlplan.profile.search"]
+        clubSearch.tap()
+        clubSearch.press(forDuration: 1.0)
+        if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
+        clubSearch.typeText("duluth")
+        let duluth = app.buttons["curlplan.profile.club.duluth-curling-club"]
+        XCTAssertTrue(duluth.waitForExistence(timeout: 5))
+        duluth.tap()
+        app.buttons["curlplan.profile.save"].tap()
+        XCTAssertTrue(app.buttons["Close settings"].waitForExistence(timeout: 5))
+        app.buttons["Close settings"].tap()
+        XCTAssertTrue(app.buttons["curlplan.home.duluth-curling-club"].waitForExistence(timeout: 8),
+                      "Passport home ice follows the edited profile")
+
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["curlplan.home.duluth-curling-club"].waitForExistence(timeout: 10),
+                      "Edited profile survives relaunch")
+
+        app.buttons["Open settings"].tap()
+        app.buttons["Sign out"].tap()
+        XCTAssertTrue(app.alerts["Sign out?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Your local season data remains on this device."].exists)
+        app.alerts["Sign out?"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Close settings"].waitForExistence(timeout: 5), "Cancel keeps the session open")
+        confirmSignOut()
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        start.tap()
+        let resumed = app.textFields["curlplan.onboarding.name"]
+        XCTAssertTrue(resumed.waitForExistence(timeout: 5))
+        XCTAssertEqual(resumed.value as? String, "Sam Ortiz", "Sign-out keeps the edited profile for the next setup")
+    }
+
     private func openTab(_ id: String, title: String) {
         let tabButton = tab(title == "Locker Room" ? "Locker" : title)
         XCTAssertTrue(tabButton.waitForExistence(timeout: 5), "\(title) tab must be reachable")
@@ -1740,5 +1821,16 @@ final class CurlPlanJourneyUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    private func confirmSignOut() {
+        let signOut = app.buttons["Sign out"]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 5))
+        signOut.tap()
+        let alert = app.alerts["Sign out?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Sign out asks for confirmation")
+        XCTAssertTrue(alert.staticTexts["Your local season data remains on this device."].exists
+                      || alert.staticTexts["Your season stays in your account. Unsynced changes remain on this device."].exists)
+        alert.buttons["Sign out"].tap()
     }
 }

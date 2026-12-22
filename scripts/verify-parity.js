@@ -47,6 +47,9 @@ const CAPABILITIES = [
   { name: "Club page tabs + club follow",     web: ["function clubTabs(", '"community"', "function isFollowingClub(", "function clubReviews("],
     ios: ["enum ClubTab", "case overview, ice, community", "func isFollowingClub(", "func clubReviews("] },
   { name: "Demo state scoping",               web: ["storeKey(", "curlplan-hifi-state-v1"],  ios: ["stateKey", "cp.state.v2"] },
+  { name: "Settings profile edit and sign-out confirmation",
+    web: ["function updateProfile(", "function confirmSignOut(", "Your local season data remains on this device.", "<h2>Settings</h2>"],
+    ios: ["func updateProfile(", "Your local season data remains on this device.", "Text(\"Settings\")"] },
 ];
 
 let failed = 0;
