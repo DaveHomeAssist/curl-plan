@@ -75,7 +75,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T00:05:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/29`
   - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
   - `notes:` PR #29 (`25795f7`) is 6/6 CI green (web, ios: 54/54 Core + 31/31 Simulator tests, repository-scan, screenflow, screenshots) and clean; ready for Dave to merge.
@@ -84,7 +84,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T01:40:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/30`
   - `done_when:` Shows "—" instead of "0% WIN" at 0 games, drops "coast to coast" when only 1 club is logged, displays miles instead of KM for US users, shows city instead of repeated club name in visit/stop subtitles, with tests.
   - `notes:` PR #30 (`36a4f3c`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), review comment resolved, clean; ready for Dave to merge. `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`.
@@ -102,7 +102,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T02:38:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/31`
   - `done_when:` Profile is editable after onboarding, sign-out confirms and states data remains on device, "Appearance" sheet title is renamed, with UI/unit tests.
   - `notes:` PR #31 (`b694832`) is 6/6 CI green (web, ios, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), both Codex sync review threads fixed and resolved, clean; ready for Dave to merge.
@@ -111,7 +111,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T04:20:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/32`
   - `done_when:` Sharing a club includes club name, city, a web-accessible fallback link for non-app users, and a `SharePreview` title.
   - `notes:` PR #32 (`10565c5`) is 6/6 CI green (swift test 60/60, CurlPlanTests 31/31, web, repository-scan, screenflow, screenshots iPhone 6.9" and iPad 13"), 0 Codex findings, clean; ready for Dave to merge.
@@ -154,13 +154,13 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` `UIAppFonts` configured in `Info.plist`/generator, theme helpers use the bundled OFL fonts from `fonts/`, and main screens verified (~1–3h estimate).
-  - `notes:` Keep `CurlPlanAccountBackendURL` and ATS settings in `Info.plist` untouched.
+  - `notes:` Keep `CurlPlanAccountBackendURL` and ATS settings in `Info.plist` untouched. Waiting for Dave's OK to add `UIAppFonts` to `Info.plist` under the current `Info.plist` hold.
 
 - [ ] **Q-015** — Fill in `docs/release-checklist.md` with project-specific steps and evidence
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T05:12:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/33`
   - `done_when:` `docs/release-checklist.md` contains verified CurlPlan-specific steps, signing/bundle IDs, and test evidence (~2–4h estimate).
   - `notes:` PR #33 (`ff4b0dc`) is 3/3 CI green (web, ios, repository-scan), Codex rollback finding fixed and resolved, docs-only, clean; ready for Dave to merge.
@@ -169,7 +169,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T05:35:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/34`
   - `done_when:` Complete draft of description, subtitle, keywords, support/privacy URLs (using `avbydave@gmail.com` only, never personal/family info), and What's New ready for review.
   - `notes:` PR #34 (`bde8a48`) is 3/3 CI green (web, ios, repository-scan), Codex privacy-label finding fixed and resolved, docs-only (`docs/app-store-listing.md`), clean; ready for Dave to merge.
@@ -181,7 +181,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Existing 34 PNGs compared against post-Phase-3 screens; only changed screens flagged for regeneration (avoid unnecessary hosted macOS runner minutes).
-  - `notes:` Proposed glue task between Phase 3 and release prep.
+  - `notes:` Proposed glue task between Phase 3 and release prep. Runs after Phase 3 PRs merge.
 
 ---
 
@@ -213,10 +213,10 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `status:` `claimed`
   - `claimed_by:` `grokbot:curly`
   - `claimed_at:` `2026-12-22T05:55:00-05:00`
-  - `lease_until:` `2026-12-22T07:55:00-05:00`
-  - `branch_or_pr:` `in-flight (cloud agent)`
+  - `lease_until:` `2026-12-22T12:00:00-05:00`
+  - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/35`
   - `done_when:` Written pass/gap matrix against E1 (create, sign out, cross-device sign-in, export, delete) and E2 three-way `SeasonSync.swift` merge using local fixtures only.
-  - `notes:` Docs-only acceptance audit using local fixtures (no live accounts, no Notion write while held). Claimed by `grokbot:curly` and executing via cloud agent.
+  - `notes:` PR #35 (`a94d315`) is 3/3 CI green (web, ios, repository-scan), 0 Codex findings, docs-only (`docs/account-e1-e2-audit.md`), clean; ready for Dave to merge. Audit call: E1/E2 not accepted on `main` (6 gaps documented).
 
 - [ ] **Q-021** — Public HTTPS account backend hosting (or disable accounts in `Info.plist` for initial build)
   - `status:` `blocked`
