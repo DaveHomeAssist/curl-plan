@@ -33,7 +33,7 @@ No third-party dependencies, no package resolution — pure SwiftUI.
 | `CurlerProfileView.swift` | Person: stats, shared clubs, form, message + share |
 | `MessageThreadView.swift` | Per-curler local message thread |
 | `SpielsView.swift` / `RosterView.swift` | Season schedule / your circle (search + create) |
-| `SettingsSheet.swift` | Appearance + account (sign out) |
+| `SettingsSheet.swift` | Settings: profile, appearance, account (sign out) |
 | `../CurlPlanTests/StoreTests.swift` | Store unit tests (generated `CurlPlanTests` target; run in CI) |
 | `../CurlPlanTests/MergeTests.swift` | Swift/JS merge convergence against `data/merge-fixtures.json` |
 

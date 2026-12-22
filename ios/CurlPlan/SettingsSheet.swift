@@ -7,6 +7,8 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var backupOpen = false
+    @State private var profileOpen = false
+    @State private var confirmSignOut = false
 
     var body: some View {
         ScrollView {
@@ -15,10 +17,26 @@ struct SettingsSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12).padding(.bottom, 14)
 
-                Text("Appearance").font(.serif(24)).foregroundStyle(settings.ink)
+                Text("Settings").font(.serif(24)).foregroundStyle(settings.ink)
+                    .accessibilityIdentifier("curlplan.settings.title")
                 Text("Same season, your circle — tune the ice.")
                     .font(.grotesk(13)).foregroundStyle(settings.muted)
                     .padding(.bottom, 4)
+
+                if store.isRealAccount {
+                    settingRow(title: "Profile", sub: profileMeta) {
+                        Button { profileOpen = true } label: {
+                            Text("Edit profile")
+                                .font(.grotesk(12, .bold)).foregroundStyle(settings.ink)
+                                .padding(.horizontal, 14).padding(.vertical, 6.5)
+                                .frame(minHeight: 44)
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(settings.ink, lineWidth: 1.5))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("curlplan.profile.edit")
+                    }
+                }
 
                 settingRow(title: "Theme", sub: "ICE / ARENA") {
                     HStack(spacing: 6) {
@@ -57,8 +75,7 @@ struct SettingsSheet: View {
                 settingRow(title: "Account", sub: accountMeta) {
                     if store.backendAccountID == nil {
                     Button {
-                        store.signOut()
-                        dismiss()
+                        confirmSignOut = true
                     } label: {
                         Text("Sign out")
                             .font(.grotesk(12, .bold)).foregroundStyle(settings.ink)
@@ -68,6 +85,7 @@ struct SettingsSheet: View {
                                 .strokeBorder(settings.ink, lineWidth: 1.5))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("curlplan.signout")
                     }
                 }
 
@@ -80,7 +98,7 @@ struct SettingsSheet: View {
                          destination: URL(string: "https://davehomeassist.github.io/curl-plan/classic/")!)
                         .font(.grotesk(14, .semibold)).frame(minHeight: 44)
                         .accessibilityIdentifier("curlplan.classic.open")
-                    Text("Opens in Safari. Classic keeps separate browser data; native demo records do not appear there automatically. Use Return to CurlPlan to come back.")
+                    Text("Opens in Safari. Classic keeps separate browser data; records from this season do not appear there automatically. Use Return to CurlPlan to come back.")
                         .font(.grotesk(13)).foregroundStyle(settings.muted)
                     Button("Close settings") { dismiss() }.frame(minHeight: 44)
                 }
@@ -91,9 +109,33 @@ struct SettingsSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .sheet(isPresented: $backupOpen) { BackupSheet() }
+        .sheet(isPresented: $profileOpen) { ProfileEditSheet() }
+        .alert("Sign out?", isPresented: $confirmSignOut) {
+            Button("Sign out", role: .destructive) {
+                store.signOut()
+                dismiss()
+            }
+            .accessibilityIdentifier("curlplan.signout.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(signOutMessage)
+        }
         .presentationDetents([.large])
         .presentationDragIndicator(.hidden)
         .presentationBackground(settings.card)
+    }
+
+    private var signOutMessage: String {
+        if store.backendAccountID != nil {
+            return "Your season stays in your account. Unsynced changes remain on this device."
+        }
+        return "Your local season data remains on this device."
+    }
+
+    private var profileMeta: String {
+        guard let p = store.deviceProfile else { return "NAME, POSITION, HOME CLUB" }
+        let club = ClubDirectory.club(p.clubId)?.name ?? "No home club yet"
+        return (p.role + " · " + p.exp + " · " + club).uppercased()
     }
 
     // Canonical team identity: "{Club short} · {Skip}" (see terminology page).
@@ -224,5 +266,174 @@ struct BackupSheet: View {
         candidate = nil; preview = nil; message = ""
         do { preview = try store.previewBackup(data); candidate = data }
         catch { message = error.localizedDescription }
+    }
+}
+
+struct ProfileEditSheet: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var name = ""
+    @State private var role = "Skip"
+    @State private var exp = "A few years"
+    @State private var clubId: String?
+    @State private var query = ""
+    @State private var loaded = false
+    @State private var error = ""
+
+    private var homeClub: DirectoryClub? { ClubDirectory.club(clubId) }
+    private var searchResults: [DirectoryClub] { ClubDirectory.search(query) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Name, position, experience and home club stay on this device with your season.")
+                        .font(.grotesk(13)).foregroundStyle(settings.muted)
+                        .padding(.bottom, 16)
+
+                    Text("NAME ON YOUR PASSPORT").font(.mono(11, .medium)).tracking(0.5).foregroundStyle(settings.muted)
+                    TextField("Your name", text: $name)
+                        .textContentType(.name)
+                        .textInputAutocapitalization(.words)
+                        .font(.grotesk(16, .semibold))
+                        .foregroundStyle(settings.ink)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .background(settings.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(settings.line, lineWidth: 1.5))
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("curlplan.profile.name")
+                        .onChange(of: name) { _, value in if value.count > 60 { name = String(value.prefix(60)) } }
+
+                    Text("POSITION").font(.mono(11, .medium)).tracking(0.5).foregroundStyle(settings.muted)
+                        .padding(.top, 18)
+                    HStack(spacing: 6) {
+                        ForEach(DeviceProfile.positions, id: \.self) { p in
+                            chip(p, on: role == p) { role = p }
+                                .accessibilityIdentifier("curlplan.profile.role.\(p.lowercased())")
+                        }
+                    }
+                    .padding(.top, 8)
+
+                    Text("TIME ON THE ICE").font(.mono(11, .medium)).tracking(0.5).foregroundStyle(settings.muted)
+                        .padding(.top, 18)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(DeviceProfile.experience, id: \.self) { x in
+                            chip(x, on: exp == x) { exp = x }
+                                .accessibilityIdentifier("curlplan.profile.exp.\(x.lowercased().replacingOccurrences(of: " ", with: "-"))")
+                        }
+                    }
+                    .padding(.top, 8)
+
+                    Text("HOME CLUB").font(.mono(11, .medium)).tracking(0.5).foregroundStyle(settings.muted)
+                        .padding(.top, 18)
+                    TextField("Club, city, or state", text: $query)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .font(.grotesk(16, .medium))
+                        .foregroundStyle(settings.ink)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .background(settings.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(settings.line, lineWidth: 1.5))
+                        .padding(.top, 8)
+                        .accessibilityLabel("Search clubs")
+                        .accessibilityIdentifier("curlplan.profile.search")
+
+                    if let selected = homeClub {
+                        Button { clubId = nil; query = "" } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(selected.name).font(.grotesk(14, .semibold)).foregroundStyle(settings.ink)
+                                    Text(selected.city + " · " + selected.state).font(.grotesk(12)).foregroundStyle(settings.muted)
+                                }
+                                Spacer()
+                                Text("Clear").font(.grotesk(12, .bold)).foregroundStyle(settings.accent)
+                            }
+                            .padding(12)
+                            .background(settings.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 10)
+                        .accessibilityIdentifier("curlplan.profile.club.selected")
+                    }
+
+                    ForEach(searchResults.filter { $0.id != clubId }.prefix(6)) { club in
+                        Button { clubId = club.id; query = club.name } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(club.name).font(.grotesk(14, .semibold)).foregroundStyle(settings.ink)
+                                Text(club.city + " · " + club.state).font(.grotesk(12)).foregroundStyle(settings.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("curlplan.profile.club.\(club.id)")
+                    }
+
+                    Button("No home club yet") { clubId = nil; query = "" }
+                        .font(.grotesk(13, .semibold))
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("curlplan.profile.club.none")
+
+                    if !error.isEmpty {
+                        Text(error).font(.grotesk(13, .semibold)).foregroundStyle(settings.houseRed)
+                            .padding(.top, 8)
+                    }
+                }
+                .padding(22)
+            }
+            .background(settings.card)
+            .navigationTitle("Edit profile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("curlplan.profile.save")
+                }
+            }
+        }
+        .onAppear(perform: prefill)
+        .presentationDetents([.large])
+        .presentationBackground(settings.card)
+    }
+
+    private func chip(_ label: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.grotesk(12, .semibold))
+                .foregroundStyle(on ? settings.onAccent : settings.ink)
+                .padding(.vertical, 8).padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .background(on ? settings.accent : settings.panel)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(on ? Color.clear : settings.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+
+    private func prefill() {
+        guard !loaded else { return }
+        loaded = true
+        if let p = store.deviceProfile {
+            name = p.name; role = p.role; exp = p.exp; clubId = p.clubId
+            query = homeClub?.name ?? ""
+        }
+    }
+
+    private func save() {
+        guard store.updateProfile(DeviceProfile(name: name, role: role, exp: exp, clubId: clubId)) else {
+            error = "Add the name for your passport."
+            return
+        }
+        dismiss()
     }
 }

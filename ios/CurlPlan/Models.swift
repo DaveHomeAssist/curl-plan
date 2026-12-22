@@ -621,6 +621,34 @@ final class Store: ObservableObject {
         return SeasonSummary(owner: auth.profile?.name, clubs: n.clubs, games: n.games, records: n.records)
     }
 
+    /// Update the signed-in device or account profile after onboarding. Season records
+    /// stay put; only name, position, experience and home club change.
+    @discardableResult
+    func updateProfile(_ profile: DeviceProfile) -> Bool {
+        guard isRealAccount, let clean = profile.cleaned else { return false }
+        auth.profile = clean
+        refreshIdentityFromProfile()
+        return true
+    }
+
+    /// Apply a merged account profile after sync without touching season records.
+    /// Unchanged profiles are left alone so `@Published` auth does not retrigger sync.
+    func applySyncedProfile(_ profile: AccountSeasonProfile, accountID: String) {
+        guard backendAccountID == accountID, let device = profile.device else { return }
+        guard auth.profile != device else { return }
+        auth.profile = device
+        refreshIdentityFromProfile()
+    }
+
+    private func refreshIdentityFromProfile() {
+        guard let clean = auth.profile?.cleaned, let id = backendIdentity?.id, id == auth.session else { return }
+        let club = ClubDirectory.club(clean.clubId)
+        backendIdentity = Account(id: id, name: clean.name,
+                                  club: club?.name ?? "No home club yet",
+                                  role: clean.role,
+                                  prov: club.map { ClubDirectory.stateAbbr($0.state) } ?? "")
+    }
+
     /// Finish onboarding without an account: the profile stays on this device and opens
     /// the device season bucket. `fresh` sets the records already in that bucket aside as a
     /// recovery copy (Settings → Backup and restore) and starts empty.
@@ -1338,7 +1366,8 @@ final class Store: ObservableObject {
               accountID.unicodeScalars.allSatisfy({ allowed.contains($0) }),
               !profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw BackupError.invalid }
         backendIdentity = Account(id: accountID, name: profile.name, club: profile.homeClub,
-                                  role: "Curler", prov: profile.province)
+                                  role: profile.role ?? "Curler", prov: profile.province)
+        if let device = profile.device { auth.profile = device }
         setSession(accountID)
     }
 
@@ -1349,8 +1378,10 @@ final class Store: ObservableObject {
         let validated = try AccountSeasonPayload.validated(JSONEncoder().encode(season))
         let backup = try JSONEncoder().encode(LocalBackup(account: accountID, state: validated.state))
         try restoreBackup(backup)
+        if let device = validated.profile.device { auth.profile = device }
         backendIdentity = Account(id: accountID, name: validated.profile.name, club: validated.profile.homeClub,
-                                  role: "Curler", prov: validated.profile.province)
+                                  role: validated.profile.role ?? "Curler", prov: validated.profile.province)
+        refreshIdentityFromProfile()
     }
 
     /// Switch identity: persist current, repoint the key, load that account's state.

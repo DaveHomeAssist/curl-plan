@@ -763,9 +763,36 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, textar
         <button type="button" class="toggle" id="toggle-pebble" aria-label="Toggle pebble texture"></button>
       </div>
       <button class="pill-btn ghost" data-action="backup">Backup and restore</button>
+      <div class="set-row" id="profile-row" hidden>
+        <div class="k">Profile<small id="profile-meta">NAME, POSITION, HOME CLUB</small></div>
+        <button type="button" class="pill-btn ghost" data-action="edit-profile">Edit profile</button>
+      </div>
+      <div id="profile-edit" hidden>
+        <label for="profile-name" class="ob-lab" style="margin-top:8px;">Name on your passport</label>
+        <input id="profile-name" class="ob-input" style="margin-top:8px;" type="text" autocomplete="name" maxlength="60" placeholder="Your name">
+        <div class="ob-lab" id="profile-pos-lab" style="margin:16px 0 8px;">Position</div>
+        <div class="seg" id="profile-role" role="radiogroup" aria-labelledby="profile-pos-lab"></div>
+        <div class="ob-lab" id="profile-exp-lab" style="margin:16px 0 8px;">Time on the ice</div>
+        <div class="seg" id="profile-exp" role="radiogroup" aria-labelledby="profile-exp-lab"></div>
+        <label for="profile-q" class="ob-lab" style="margin-top:16px;">Home club</label>
+        <input id="profile-q" class="ob-input" style="margin-top:8px;" type="search" autocomplete="off" placeholder="Club, city, or state">
+        <div id="profile-clubs"></div>
+        <button type="button" class="ob-link" data-action="profile-no-club">No home club yet</button>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="button" class="pill-btn" data-action="save-profile">Save profile</button>
+          <button type="button" class="pill-btn ghost" data-action="cancel-profile">Cancel</button>
+        </div>
+      </div>
       <div class="set-row">
         <div class="k">Account<small id="acct-meta">—</small></div>
         <button type="button" class="pill-btn ghost" data-action="signout">Sign out</button>
+      </div>
+      <div id="signout-confirm" hidden>
+        <p class="sub" id="signout-copy">Your local season data remains on this device.</p>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="pill-btn" data-action="signout-confirm">Sign out now</button>
+          <button type="button" class="pill-btn ghost" data-action="signout-cancel">Cancel</button>
+        </div>
       </div>
     </div>
 
@@ -1908,6 +1935,21 @@ function activeMe(){
 }
 function refreshMe(){ me = activeMe(); }
 function signOut(){ auth.session = null; saveAuth(); }
+function updateProfile(raw){
+  var u = currentUser();
+  if(!u || !u.local) return false;
+  var profile = cleanProfile(raw);
+  if(!profile) return false;
+  auth.profile = profile;
+  saveAuth();
+  refreshMe();
+  return true;
+}
+function confirmSignOut(){
+  signOut(); closeSettings(); refreshStore(); refreshMe(); resetOnboarding();
+  state.tab = "passport"; state.stack = [];
+  render(); syncHash("replace"); toast("Signed out");
+}
 /* the curling season turns over in late summer: Dec 2026 is "2026–27" */
 function seasonLabel(d){
   d = d || new Date();
@@ -3284,6 +3326,49 @@ function syncSettings(){
   });
   el("toggle-pebble").classList.toggle("on", !!prefs.pebble);
 }
+var profileDraft = null;
+function profileMetaText(){
+  var p = auth.profile;
+  if(!p) return "NAME, POSITION, HOME CLUB";
+  var c = dirClub(p.clubId);
+  return (p.role + " · " + p.exp + " · " + (c ? c.name : "No home club yet")).toUpperCase();
+}
+function renderProfileEditor(){
+  var box = el("profile-edit");
+  if(!box || !profileDraft) return;
+  var name = el("profile-name"); if(name && name.value !== profileDraft.name) name.value = profileDraft.name;
+  var q = el("profile-q"); if(q && q.value !== profileDraft.q) q.value = profileDraft.q;
+  el("profile-role").innerHTML = POSITIONS.map(function(p){
+    var on = profileDraft.role === p;
+    return '<button type="button" data-action="profile-role" data-val="' + esc(p) + '"' + (on ? ' class="on"' : '') + '>' + esc(p) + '</button>';
+  }).join("");
+  el("profile-exp").innerHTML = EXPERIENCE.map(function(x){
+    var on = profileDraft.exp === x;
+    return '<button type="button" data-action="profile-exp" data-val="' + esc(x) + '"' + (on ? ' class="on"' : '') + '>' + esc(x) + '</button>';
+  }).join("");
+  var selected = dirClub(profileDraft.clubId);
+  var rest = searchClubs(profileDraft.q).filter(function(c){ return !selected || c.id !== selected.id; }).slice(0, selected ? 5 : 6);
+  var html = "";
+  if(selected){
+    html += '<button type="button" class="pill-btn ghost" style="margin-top:10px; width:100%; text-align:left;" data-action="profile-club" data-id="' + esc(selected.id) + '">' +
+      esc(selected.name) + ' · Home ice</button>';
+  }
+  html += rest.map(function(c){
+    return '<button type="button" class="pill-btn ghost" style="margin-top:8px; width:100%; text-align:left;" data-action="profile-club" data-id="' + esc(c.id) + '">' +
+      esc(c.name) + ' · ' + esc(c.city) + '</button>';
+  }).join("");
+  el("profile-clubs").innerHTML = html;
+}
+function setProfileEditor(open){
+  var box = el("profile-edit"), row = el("profile-row");
+  if(box) box.hidden = !open;
+  if(row) row.hidden = open || !(currentUser() && currentUser().local);
+  if(open) renderProfileEditor();
+}
+function setSignOutConfirm(open){
+  var box = el("signout-confirm");
+  if(box) box.hidden = !open;
+}
 function openSettings(trigger){
   if(activeEditor && !closeSheet()) return;
   var u = currentUser(), m = el("acct-meta");
@@ -3294,6 +3379,10 @@ function openSettings(trigger){
       : "Signed out";
     if(u && u.local) m.textContent = "This device · " + teamLabel(me.club, me.name);
   }
+  var meta = el("profile-meta"); if(meta) meta.textContent = profileMetaText();
+  profileDraft = null;
+  setProfileEditor(false);
+  setSignOutConfirm(false);
   openManagedSheet("sheet", "scrim", trigger);
 }
 function closeSettings(){
@@ -4098,12 +4187,37 @@ el("screen").addEventListener("click", function(e){
       refreshStore(); refreshMe(); enterApp();
       break;
     }
-    case "signout": {
-      signOut(); closeSettings(); refreshStore(); refreshMe(); resetOnboarding();
-      state.tab = "passport"; state.stack = [];
-      render(); syncHash("replace"); toast("Signed out");
+    case "edit-profile": {
+      var p = auth.profile || {};
+      profileDraft = { name:p.name || "", role:p.role || "Skip", exp:p.exp || "A few years", clubId:p.clubId || null, q:(dirClub(p.clubId) || {}).name || "" };
+      setSignOutConfirm(false);
+      setProfileEditor(true);
+      var n = el("profile-name"); if(n) n.focus();
       break;
     }
+    case "cancel-profile": profileDraft = null; setProfileEditor(false); break;
+    case "profile-role": if(profileDraft){ profileDraft.role = t.getAttribute("data-val"); renderProfileEditor(); } break;
+    case "profile-exp": if(profileDraft){ profileDraft.exp = t.getAttribute("data-val"); renderProfileEditor(); } break;
+    case "profile-club": if(profileDraft){ profileDraft.clubId = id; profileDraft.q = (dirClub(id) || {}).name || ""; renderProfileEditor(); } break;
+    case "profile-no-club": if(profileDraft){ profileDraft.clubId = null; profileDraft.q = ""; renderProfileEditor(); } break;
+    case "save-profile": {
+      if(!profileDraft) break;
+      var nameField = el("profile-name"); if(nameField) profileDraft.name = nameField.value;
+      if(!updateProfile(profileDraft)){ toast("Add the name for your passport"); var nf = el("profile-name"); if(nf) nf.focus(); break; }
+      profileDraft = null; setProfileEditor(false);
+      var meta = el("profile-meta"); if(meta) meta.textContent = profileMetaText();
+      var acct = el("acct-meta");
+      if(acct && currentUser() && currentUser().local) acct.textContent = "This device · " + teamLabel(me.club, me.name);
+      render({keepScroll:true}); toast("Profile saved");
+      break;
+    }
+    case "signout": {
+      setProfileEditor(false);
+      setSignOutConfirm(true);
+      break;
+    }
+    case "signout-cancel": setSignOutConfirm(false); break;
+    case "signout-confirm": confirmSignOut(); break;
 
     case "follow": {
       var c = curler(id);
@@ -4172,6 +4286,8 @@ el("screen").addEventListener("input", function(e){
     var on = el("ob-q-n"); if(on) on.textContent = obCount();
     return;
   }
+  if(e.target.id === "profile-name" && profileDraft){ profileDraft.name = e.target.value; return; }
+  if(e.target.id === "profile-q" && profileDraft){ profileDraft.q = e.target.value; renderProfileEditor(); return; }
   if(e.target.id === "map-q"){
     mapUI.q = e.target.value; mapUI.sel = null;
     var list = mapStops();

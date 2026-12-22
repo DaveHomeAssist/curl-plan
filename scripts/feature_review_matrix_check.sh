@@ -61,6 +61,12 @@ while IFS= read -r path; do
     ios/CurlPlan/AccountRuntime.swift)
       add_rows FR-ACCOUNT FR-SYNC FR-SETTINGS FR-CLAIMS
       ;;
+    ios/CurlPlan/AccountViews.swift)
+      add_rows FR-ACCOUNT FR-SETTINGS FR-A11Y FR-CLAIMS
+      ;;
+    ios/CurlPlan/SeasonSync.swift)
+      add_rows FR-SYNC FR-SETTINGS FR-CLAIMS
+      ;;
     ios/CurlPlan/AccountSocialContracts.swift)
       add_rows FR-ACCOUNT FR-SYNC FR-PUBLIC-ID FR-RELATIONSHIP FR-SHARED-OBJECTS FR-SOCIAL FR-TRUST-SAFETY FR-CLAIMS
       ;;
