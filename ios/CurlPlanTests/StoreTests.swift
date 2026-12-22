@@ -188,6 +188,26 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(s.saveReview("kelowna", draft: draft, editingID: review.id))
     }
 
+    func testOneReviewPerClubRejectsEmptyAndUpdatesExisting() {
+        let s = Store(); s.exploreDemo()
+        XCTAssertFalse(s.saveReview("kelowna", draft: ReviewDraft()), "Untouched default 5★ with no text must not save")
+        XCTAssertTrue(s.reviews("kelowna").isEmpty)
+        XCTAssertTrue(s.saveReview("kelowna", draft: ReviewDraft(stars: 4, note: "", starsTouched: true)))
+        let first = s.reviews("kelowna")[0]
+        XCTAssertEqual(s.reviews("kelowna").count, 1)
+        XCTAssertEqual(first.stars, 4)
+        XCTAssertTrue(s.saveReview("kelowna", draft: ReviewDraft(stars: 5, note: "updated ice")))
+        XCTAssertEqual(s.reviews("kelowna").count, 1, "A second save updates the existing review")
+        XCTAssertEqual(s.reviews("kelowna")[0].id, first.id)
+        XCTAssertEqual(s.reviews("kelowna")[0].stars, 5)
+        XCTAssertEqual(s.reviews("kelowna")[0].note, "updated ice")
+        XCTAssertEqual(s.myReview("kelowna")?.id, first.id)
+        s.addStopReview("kelowna", stars: 2, note: "via helper")
+        XCTAssertEqual(s.reviews("kelowna").count, 1)
+        XCTAssertEqual(s.reviews("kelowna")[0].stars, 2)
+        XCTAssertEqual(Store().reviews("kelowna").count, 1)
+    }
+
     func testDetailLinksAndNavigationRecovery() {
         let s = Store(); s.exploreDemo()
         let router = Router(defaults: Store.defaults)
