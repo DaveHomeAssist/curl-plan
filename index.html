@@ -3264,7 +3264,8 @@ function decodeHashId(raw){
 }
 function applyHash(){
   var h = (location.hash || "").replace(/^#/, "");
-  if(!h){ return; }
+  // Back to the bare URL is back to the passport, where a visit without a hash starts.
+  if(!h){ state.tab = "passport"; state.stack = []; return; }
   var parts = h.split("/");
   var id = decodeHashId(parts[1]);
   if(parts[0] === "stop" && stop(id)){ state.tab = "passport"; state.stack = [{view:"stop", id:id}]; ui.clubTab = "overview"; return; }
