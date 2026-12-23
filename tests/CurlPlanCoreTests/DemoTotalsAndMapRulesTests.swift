@@ -141,6 +141,22 @@ final class DemoTotalsAndMapRulesTests: XCTestCase {
         XCTAssertTrue(inside(above), "A wide season uses the full-width band above the controls")
     }
 
+    /// With very large text the controls leave slivers that would push the season off screen.
+    func testFirstFitSkipsSliversAndFallsBackToTheMapAboveTheSheet() throws {
+        let stops = demo().mapStops(), w = 402.0, h = 874.0
+        let sliver = SeasonMapRules.Insets(top: 204, leading: 44, bottom: 450, trailing: 330)
+        let open = SeasonMapRules.Insets(top: 204, leading: 44, bottom: 540, trailing: 84)
+        let sheetOnly = SeasonMapRules.Insets(top: 204, leading: 44, bottom: 450, trailing: 44)
+        XCTAssertEqual(SeasonMapRules.fit(stops, width: w, height: h, bands: [sliver, open]),
+                       SeasonMapRules.fit(stops, width: w, height: h, bands: [open]))
+        XCTAssertNil(SeasonMapRules.fit(stops, width: w, height: h, bands: [sliver]))
+        let f = try XCTUnwrap(SeasonMapRules.fit(stops, width: w, height: h, bands: [sliver], fallback: sheetOnly))
+        for s in stops {
+            let p = point(s, f, w)
+            XCTAssertTrue(p.x >= 43.5 && p.x <= w - 43.5 && p.y >= 203.5 && p.y <= h - 449.5, "\(s.id) is on screen")
+        }
+    }
+
     func testFirstFitDoesNotZoomInOnASingleStop() throws {
         let store = Store()
         store.startLocalSeason(DeviceProfile(name: "Pat", role: "Skip", exp: "Veteran", clubId: "eau-claire-curling-club"))

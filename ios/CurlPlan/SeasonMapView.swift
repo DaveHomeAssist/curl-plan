@@ -19,8 +19,8 @@ struct SeasonMapView: View {
 
     /// Measured edges of the floating controls, so the first fit can keep every pin clear of them.
     private struct Chrome: Equatable {
-        var map = CGRect.zero, top = CGRect.zero, controls = CGRect.zero, sheet = CGRect.zero
-        var measured: Bool { ![map, top, controls, sheet].contains { $0.isEmpty } }
+        var map = CGRect.zero, top = CGRect.zero, zoom = CGRect.zero, route = CGRect.zero, sheet = CGRect.zero
+        var measured: Bool { ![map, top, zoom, route, sheet].contains { $0.isEmpty } }
     }
 
     @State private var filter: Filter = .all
@@ -59,8 +59,7 @@ struct SeasonMapView: View {
                 if !searching {
                     HStack(alignment: .bottom) {
                         Spacer()
-                        controls(stops)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.controls = $0 }
+                        controls(stops).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 18)
                     .padding(.bottom, 12)
@@ -72,6 +71,7 @@ struct SeasonMapView: View {
                         }
                     }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.sheet = $0 }
+                    .layoutPriority(1)
                 }
             }
         }
@@ -103,12 +103,18 @@ struct SeasonMapView: View {
         // Room for half a pin and its label on every side.
         let side = 44.0, pin = 24.0, label = 38.0
         let top = chrome.top.maxY - m.minY + label
+        let sheet = m.maxY - chrome.sheet.minY + pin
         let bands = [
-            SeasonMapRules.Insets(top: top, leading: side, bottom: m.maxY - chrome.sheet.minY + pin,
-                                  trailing: m.maxX - chrome.controls.minX + pin),
-            SeasonMapRules.Insets(top: top, leading: side, bottom: m.maxY - chrome.controls.minY + pin, trailing: side),
+            // beside the zoom buttons, above the route button, which large text makes wide
+            SeasonMapRules.Insets(top: top, leading: side, bottom: m.maxY - chrome.route.minY + pin,
+                                  trailing: m.maxX - chrome.zoom.minX + pin),
+            // beside all of the controls
+            SeasonMapRules.Insets(top: top, leading: side, bottom: sheet, trailing: m.maxX - chrome.route.minX + pin),
+            // above all of them
+            SeasonMapRules.Insets(top: top, leading: side, bottom: m.maxY - chrome.zoom.minY + pin, trailing: side),
         ]
-        guard let f = SeasonMapRules.fit(stops, width: m.width, height: m.height, bands: bands) else { return .automatic }
+        let aboveSheet = SeasonMapRules.Insets(top: top, leading: side, bottom: sheet, trailing: side)
+        guard let f = SeasonMapRules.fit(stops, width: m.width, height: m.height, bands: bands, fallback: aboveSheet) else { return .automatic }
         let world = MKMapSize.world
         return .rect(MKMapRect(x: f.x * world.width, y: f.y * world.height,
                                width: f.width * world.width, height: f.height * world.height))
@@ -362,28 +368,31 @@ struct SeasonMapView: View {
 
     private func controls(_ stops: [Stop]) -> some View {
         VStack(alignment: .trailing, spacing: 12) {
-            VStack(spacing: 0) {
-                Button { zoom(0.5) } label: { Image(systemName: "plus").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .accessibilityLabel("Zoom in")
-                Rectangle().fill(settings.line).frame(width: 44, height: 1)
-                Button { zoom(2) } label: { Image(systemName: "minus").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .accessibilityLabel("Zoom out")
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 18, weight: .regular))
-            .foregroundStyle(settings.ink)
-            .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+            VStack(spacing: 12) {
+                VStack(spacing: 0) {
+                    Button { zoom(0.5) } label: { Image(systemName: "plus").frame(width: 44, height: 44).contentShape(Rectangle()) }
+                        .accessibilityLabel("Zoom in")
+                    Rectangle().fill(settings.line).frame(width: 44, height: 1)
+                    Button { zoom(2) } label: { Image(systemName: "minus").frame(width: 44, height: 44).contentShape(Rectangle()) }
+                        .accessibilityLabel("Zoom out")
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(settings.ink)
+                .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
 
-            Button { locate(stops) } label: {
-                Image(systemName: "location.viewfinder").font(.system(size: 18))
-                    .foregroundStyle(settings.accent)
-                    .frame(width: 44, height: 44)
-                    .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+                Button { locate(stops) } label: {
+                    Image(systemName: "location.viewfinder").font(.system(size: 18))
+                        .foregroundStyle(settings.accent)
+                        .frame(width: 44, height: 44)
+                        .background(settings.card, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(home != nil ? "Center on home ice" : "Center on your season")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(home != nil ? "Center on home ice" : "Center on your season")
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.zoom = $0 }
 
             Button { route = route.next } label: {
                 HStack(spacing: 9) {
@@ -403,6 +412,7 @@ struct SeasonMapView: View {
             .accessibilityLabel("Route: \(route.label)")
             .accessibilityHint("Changes how stops are joined")
             .accessibilityIdentifier("curlplan.map.route")
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.route = $0 }
         }
     }
 
@@ -413,7 +423,12 @@ struct SeasonMapView: View {
             Capsule().fill(settings.line).frame(width: 38, height: 5)
                 .frame(maxWidth: .infinity).padding(.bottom, 14)
                 .accessibilityHidden(true)
-            content()
+            // Very large text can outgrow the room left. It scrolls then, so the search bar
+            // and back button stay on screen and the buttons at the bottom can be reached.
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 0) { content() }
+                ScrollView { VStack(alignment: .leading, spacing: 0) { content() } }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
@@ -436,7 +451,9 @@ struct SeasonMapView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Your season map").font(.serif(24)).foregroundStyle(settings.ink)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     Text(meta.uppercased()).font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("curlplan.map.meta")
                 }
                 Spacer()

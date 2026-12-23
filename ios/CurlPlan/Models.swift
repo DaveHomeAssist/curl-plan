@@ -255,21 +255,24 @@ enum SeasonMapRules {
 
     /// The closest view that keeps every stop inside one clear band of the map. With more than
     /// one band (beside the controls, above them), the band that allows the closest view wins.
-    static func fit(_ stops: [Stop], width: Double, height: Double, bands: [Insets]) -> Frame? {
+    /// Very large text can leave no band wide enough to use; `fallback` then frames the stops.
+    static func fit(_ stops: [Stop], width: Double, height: Double, bands: [Insets], fallback: Insets? = nil) -> Frame? {
         guard !stops.isEmpty, width > 0, height > 0 else { return nil }
         let pts = stops.map { unit(lat: $0.lat, lng: $0.lng) }
         let minX = pts.map(\.x).min()!, maxX = pts.map(\.x).max()!
         let minY = pts.map(\.y).min()!, maxY = pts.map(\.y).max()!
         let closest = 4.0 / 360 / width   // a lone stop still shows about four degrees across
+        let room = 60.0   // anything narrower squeezes a whole season into a sliver
         let fits = bands.compactMap { band -> (scale: Double, frame: Frame)? in
             let w = width - band.leading - band.trailing, h = height - band.top - band.bottom
-            guard w > 0, h > 0 else { return nil }
+            guard w >= room, h >= room else { return nil }
             let scale = max((maxX - minX) / w, (maxY - minY) / h, closest)
             return (scale, Frame(x: (minX + maxX) / 2 - (band.leading + w / 2) * scale,
                                  y: (minY + maxY) / 2 - (band.top + h / 2) * scale,
                                  width: width * scale, height: height * scale))
         }
-        return fits.min { $0.scale < $1.scale }?.frame
+        if let best = fits.min(by: { $0.scale < $1.scale }) { return best.frame }
+        return fallback.flatMap { fit(stops, width: width, height: height, bands: [$0]) }
     }
 }
 

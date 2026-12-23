@@ -1916,6 +1916,7 @@ final class CurlPlanJourneyUITests: XCTestCase {
         let route = app.buttons["curlplan.map.route"], timeline = app.buttons["curlplan.map.timeline"]
         let chips = app.buttons["curlplan.map.filter.all"], meta = app.staticTexts["curlplan.map.meta"]
         let screen = app.windows.firstMatch.frame
+        XCTAssertTrue(screen.contains(app.buttons["curlplan.map.close"].frame), "The back button stays on screen at any text size")
         XCTAssertGreaterThanOrEqual(pins.count, 5)
         for i in 0..<pins.count {
             let pin = pins.element(boundBy: i), f = pin.frame.insetBy(dx: 10, dy: 10)
