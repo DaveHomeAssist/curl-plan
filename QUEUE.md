@@ -78,7 +78,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/29`
   - `done_when:` `saveReview` updates an existing review instead of inserting duplicates, button switches from "Write a review" to "Edit your review", saving requires a star tap or text, placeholder is dimmed, and unit + `CurlPlanJourneyUITests` coverage added.
-  - `notes:` Merged into `main` at `3343adf` (PR #29, 6/6 CI green: web, ios 54/54 Core + 31/31 Simulator unit tests, repository-scan, screenflow, screenshots). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
+  - `notes:` Merged into `main` at `3343adf` (PR #29, 6/6 CI green: web, ios 54/54 Core + 31/31 Simulator unit tests, repository-scan, screenflow, screenshots). Simulator run done on Mickey 2026-12-22: `testOneReviewPerClubAndReviewFormPolish` passes after test repairs in `ee65d32`. The run also found and fixed discarded drafts coming back when a club form was reopened at once (`3c72db2`).
 
 - [x] **Q-007** — Audit #6 (P1): Passport stats polish (0-game win %, single-club copy, US miles, city subtitles)
   - `status:` `done`
@@ -87,16 +87,16 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/30`
   - `done_when:` Shows "—" instead of "0% WIN" at 0 games, drops "coast to coast" when only 1 club is logged, displays miles instead of KM for US users, shows city instead of repeated club name in visit/stop subtitles, with tests.
-  - `notes:` Merged into `main` at `edec7fe` (PR #30, 6/6 CI green after merging `main` at `4370dad`). `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`; `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
+  - `notes:` Merged into `main` at `edec7fe` (PR #30, 6/6 CI green after merging `main` at `4370dad`). `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`; Simulator run done on Mickey 2026-12-22: `testPassportStatsPolishZeroGamesMilesAndCitySubtitles` passes after test repairs in `ee65d32`.
 
-- [ ] **Q-008** — Audit #7 (P1): Unify demo Passport/Map totals & add persistent `DEMO` badge
-  - `status:` `claimed`
+- [x] **Q-008** — Audit #7 (P1): Unify demo Passport/Map totals & add persistent `DEMO` badge
+  - `status:` `done`
   - `claimed_by:` `claude:mickey`
   - `claimed_at:` `2026-12-22T21:07:50-05:00`
-  - `lease_until:` `2026-12-22T23:07:50-05:00`
-  - `branch_or_pr:` `feat/q008-q011-demo-map`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main@b33e6a3`
   - `done_when:` Demo Passport and Map read totals from a single source and a persistent `DEMO` badge appears on Passport, Locker, Spiels, and Roster, with tests.
-  - `notes:` Source: Dec 5 iOS audit gap report (`docs/`). Unblocked now that PRs #29–#32 are merged.
+  - `notes:` Landed on `main` at `ee65d32`. Passport and map both read `passportStats()`/`mapStops()` (demo: 5 clubs, 3 prov, 8 games, 63%), `DEMO` badge on all four tabs, iOS and web. Tests: `swift test` 80/80, Simulator `CurlPlanTests` 37/37, `testDemoBadgeAndMatchingTotals` on iPhone 18 Pro and iPad (iOS 27.3), screenflow audit on Xcode 16.4 green. Verify, Security and Pages green on `main`; live web app matches `index.html`.
 
 - [x] **Q-009** — Audit #8 (P1): Settings profile edit, sign-out confirmation, rename "Appearance" sheet
   - `status:` `done`
@@ -105,7 +105,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/31`
   - `done_when:` Profile is editable after onboarding, sign-out confirms and states data remains on device, "Appearance" sheet title is renamed, with UI/unit tests.
-  - `notes:` Merged into `main` at `69322fe` (PR #31, head `8ab7879`: web, ios, repository-scan, iPad screenshots green; skipped re-running flaky iPhone framebuffer timeout on Roster since Settings already passed and `b694832` was 6/6 green). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
+  - `notes:` Merged into `main` at `69322fe` (PR #31, head `8ab7879`: web, ios, repository-scan, iPad screenshots green; skipped re-running flaky iPhone framebuffer timeout on Roster since Settings already passed and `b694832` was 6/6 green). Simulator run done on Mickey 2026-12-22: `testSettingsProfileEditAndSignOutConfirmation` passes after test repairs in `ee65d32`.
 
 - [x] **Q-010** — Audit #9 (P1): Club share sheet payload & `SharePreview` title
   - `status:` `done`
@@ -114,16 +114,16 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `https://github.com/DaveHomeAssist/curl-plan/pull/32`
   - `done_when:` Sharing a club includes club name, city, a web-accessible fallback link for non-app users, and a `SharePreview` title.
-  - `notes:` Merged into `main` at `3bdd583` (PR #32, head `c503449`: 6/6 CI green — `swift test` 70/70, Simulator `CurlPlanTests` 37/37, web, repository-scan, screenflow, screenshots). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
+  - `notes:` Merged into `main` at `3bdd583` (PR #32, head `c503449`: 6/6 CI green — `swift test` 70/70, Simulator `CurlPlanTests` 37/37, web, repository-scan, screenflow, screenshots). Simulator run done on Mickey 2026-12-22: `testClubSharePayloadAndPreviewTitle` passes.
 
-- [ ] **Q-011** — Audit #10 (P1): Season map empty state, filtered route line, initial fit padding, "Timeline ›"
-  - `status:` `claimed`
+- [x] **Q-011** — Audit #10 (P1): Season map empty state, filtered route line, initial fit padding, "Timeline ›"
+  - `status:` `done`
   - `claimed_by:` `claude:mickey`
   - `claimed_at:` `2026-12-22T21:07:50-05:00`
-  - `lease_until:` `2026-12-22T23:07:50-05:00`
-  - `branch_or_pr:` `feat/q008-q011-demo-map`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `main@b33e6a3`
   - `done_when:` Filtered/searched 0-results show an empty state, route polyline follows active filters, initial fit pads pins clear of map controls, and "Timeline ›" works cleanly.
-  - `notes:` Source: Dec 5 iOS audit gap report. Unblocked now that PRs #29–#32 are merged.
+  - `notes:` Landed on `main` at `ee65d32` and `b33e6a3` (very large text). Empty message with Show all, route and Timeline follow the filter, first view keeps pins clear of the controls. Tests: `testSeasonMapFitEmptyStatesAndTimeline` at standard, accessibility XL and accessibility XXXL text and on iPad, `testLocalSeasonMapEmptyFilters`. Verify, Security and Pages green on `main`; live web app matches `index.html`. Left over: at the largest text sizes the "Sample stop" label is cut off at the left edge and covers nearby pins.
 
 - [ ] **Q-012** — Audit #11–#14 (P2): Onboarding visuals, club hero, form/sheet polish, copy ("Ded." → "Dedicated")
   - `status:` `open`
@@ -141,7 +141,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Each P0/P1 fix in Phase 3 has a matching UI test in `CurlPlanJourneyUITests` (with `CURLPLAN_ACCOUNT_BACKEND_URL=off`).
-  - `notes:` Depends on Q-006..Q-011; simulator execution runs on Mickey when free.
+  - `notes:` Depends on Q-006..Q-011 (all done). Full native run on iPhone 18 Pro, 2026-12-22: eight older journeys fail, and fail the same way on `da2b860`, so they are not regressions: `testBackupExportAndImportControls`, `testDemoGateAndAccountLimitsOnDevice`, `testDetailLinksResumeAndMessageClose`, `testEventScreenflowOrientationsAndLargeType`, `testIceReadingDateAndSheetRecovery`, `testOwnedNoteCorrectionAndDraftRecovery`, `testRosterContactAvailabilityLifecycle`, `testUnfollowChangesFollowingFeed`. Most look for old wording or iPad-only layouts.
 
 ---
 
