@@ -90,11 +90,11 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `notes:` Merged into `main` at `edec7fe` (PR #30, 6/6 CI green after merging `main` at `4370dad`). `PROV`/`STATES`/`REGIONS` label part remains on `adbc919`; `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
 
 - [ ] **Q-008** — Audit #7 (P1): Unify demo Passport/Map totals & add persistent `DEMO` badge
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:mickey`
+  - `claimed_at:` `2026-12-22T21:07:50-05:00`
+  - `lease_until:` `2026-12-22T23:07:50-05:00`
+  - `branch_or_pr:` `feat/q008-q011-demo-map`
   - `done_when:` Demo Passport and Map read totals from a single source and a persistent `DEMO` badge appears on Passport, Locker, Spiels, and Roster, with tests.
   - `notes:` Source: Dec 5 iOS audit gap report (`docs/`). Unblocked now that PRs #29–#32 are merged.
 
@@ -117,11 +117,11 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `notes:` Merged into `main` at `3bdd583` (PR #32, head `c503449`: 6/6 CI green — `swift test` 70/70, Simulator `CurlPlanTests` 37/37, web, repository-scan, screenflow, screenshots). `CurlPlanJourneyUITests` still need a dedicated Simulator run on Mickey.
 
 - [ ] **Q-011** — Audit #10 (P1): Season map empty state, filtered route line, initial fit padding, "Timeline ›"
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:mickey`
+  - `claimed_at:` `2026-12-22T21:07:50-05:00`
+  - `lease_until:` `2026-12-22T23:07:50-05:00`
+  - `branch_or_pr:` `feat/q008-q011-demo-map`
   - `done_when:` Filtered/searched 0-results show an empty state, route polyline follows active filters, initial fit pads pins clear of map controls, and "Timeline ›" works cleanly.
   - `notes:` Source: Dec 5 iOS audit gap report. Unblocked now that PRs #29–#32 are merged.
 
