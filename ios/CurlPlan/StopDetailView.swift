@@ -14,10 +14,15 @@ struct StopDetailView: View {
     let stopID: String
 
     enum ClubTab: String, CaseIterable { case overview, ice, community }
-    private enum Contribution: String, Identifiable { case visit, iceRead, review; var id: String { rawValue } }
+    /// Every opening has its own identity. With a fixed one, a form reopened while the last
+    /// one was still closing came back with its old fields, even after "Discard draft".
+    private struct Opening: Identifiable {
+        enum Form { case visit, iceRead, review(ReviewEntry?) }
+        let id = UUID()
+        let form: Form
+    }
     @State private var tab: ClubTab = .overview
-    @State private var active: Contribution? = nil
-    @State private var editingReview: ReviewEntry?
+    @State private var opening: Opening?
     @State private var deletingReview: ReviewEntry?
 
     var body: some View {
@@ -48,15 +53,15 @@ struct StopDetailView: View {
         }
         .navigationBarHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $active) { which in
-            switch which {
-            case .visit:   LogVisitSheet(stopID: stopID)
-            case .iceRead: AddIceReadSheet(stopID: stopID)
-            case .review:  WriteReviewSheet(stopID: stopID)
+        .sheet(item: $opening) { opening in
+            Group {
+                switch opening.form {
+                case .visit:              LogVisitSheet(stopID: stopID)
+                case .iceRead:            AddIceReadSheet(stopID: stopID)
+                case .review(let review): WriteReviewSheet(stopID: stopID, editingReview: review)
+                }
             }
-        }
-        .sheet(item: $editingReview) { review in
-            WriteReviewSheet(stopID: stopID, editingReview: review)
+            .id(opening.id)
         }
         .alert("Delete this review?", isPresented: Binding(
             get: { deletingReview != nil }, set: { if !$0 { deletingReview = nil } }
@@ -396,7 +401,7 @@ struct StopDetailView: View {
 
     @ViewBuilder private func overview(_ stop: Stop) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            sec(.ice, "The ice", sub: "Ice read", add: { active = .iceRead })
+            sec(.ice, "The ice", sub: "Ice read", add: { opening = Opening(form: .iceRead) })
             iceCells(stop)
         }
         VStack(alignment: .leading, spacing: 8) {
@@ -488,7 +493,7 @@ struct StopDetailView: View {
         .padding(.vertical, 12)
         .cpCard()
         VStack(alignment: .leading, spacing: 8) {
-            sec(.ice, "Ice read", sub: "\(reads.count) of your reads", add: { active = .iceRead }, addLabel: "Add ice read")
+            sec(.ice, "Ice read", sub: "\(reads.count) of your reads", add: { opening = Opening(form: .iceRead) }, addLabel: "Add ice read")
             iceCells(stop, thirdLabel: "READS")
         }
         if !reads.isEmpty {
@@ -611,7 +616,7 @@ struct StopDetailView: View {
         }
         let mine = store.myReview(stop.id)
         Button {
-            if let mine { editingReview = mine } else { active = .review }
+            opening = Opening(form: .review(mine))
         } label: {
             Text(mine == nil ? "Write a review" : "Edit your review").font(.grotesk(14, .bold)).foregroundStyle(settings.ink)
                 .frame(maxWidth: .infinity, minHeight: 48)
@@ -670,7 +675,7 @@ struct StopDetailView: View {
                 StarsRow(count: review.stars)
                 if let local = review.local {
                     Menu {
-                        Button("Edit review") { editingReview = local }
+                        Button("Edit review") { opening = Opening(form: .review(local)) }
                         Button("Delete review", role: .destructive) { deletingReview = local }
                     } label: {
                         Image(systemName: "ellipsis").foregroundStyle(settings.ink)
@@ -707,18 +712,18 @@ struct StopDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? [.isSelected] : [])
                 .accessibilityIdentifier("curlplan.club.follow")
-                outlineAction("＋ Log visit", label: "Log visit") { active = .visit }
+                outlineAction("＋ Log visit", label: "Log visit") { opening = Opening(form: .visit) }
             }
         case .ice:
             actionBar {
-                Button { active = .visit } label: {
+                Button { opening = Opening(form: .visit) } label: {
                     Text("＋ Log visit").font(.grotesk(14, .bold)).foregroundStyle(settings.onAccent)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(settings.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Log visit")
-                outlineAction("Add ice read", label: "Add ice read") { active = .iceRead }
+                outlineAction("Add ice read", label: "Add ice read") { opening = Opening(form: .iceRead) }
             }
         case .community:
             EmptyView()
@@ -842,6 +847,7 @@ private struct WriteReviewSheet: View {
                 store.discardReviewDraft(stopID, editingID: editingReview?.id ?? store.myReview(stopID)?.id)
                 dismiss()
             }
+            .accessibilityIdentifier("curlplan.review.discard.confirm")
             Button("Keep editing", role: .cancel) {}
         } message: { Text("Your published review stays unchanged.") }
         .alert("Could not save review", isPresented: $saveFailed) {
