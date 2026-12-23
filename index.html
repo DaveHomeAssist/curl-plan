@@ -186,6 +186,9 @@ body{
 }
 
 /* ---------- type helpers ---------- */
+.demo-badge{ display:inline-block; vertical-align:middle; margin-left:9px; padding:4px 8px; border-radius:99px; background:var(--accent); color:var(--accent-ink); font:600 11px/1 'DM Mono',monospace; letter-spacing:.08em; }
+.fmap-empty{ display:inline-flex; align-items:center; gap:4px; margin:10px 18px 0; padding:0 6px 0 16px; border-radius:22px; font:600 13px 'Hanken Grotesk'; color:var(--ink); }
+.fmap-empty button{ min-height:44px; padding:0 10px; background:none; border:0; cursor:pointer; font:700 13px 'Hanken Grotesk'; color:var(--accent-deep); }
 .eyebrow{ font:500 11px 'DM Mono',monospace; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
 .mono{ font-family:'DM Mono',monospace; }
 .serif{ font-family:'Instrument Serif',serif; font-weight:400; }
@@ -1829,12 +1832,25 @@ function derivedStats(){
   return { clubs:clubIds.length, prov:Object.keys(provs).length, games:games,
     win:games ? Math.round(wins * 100 / games) : 0 };
 }
+/* The Passport's totals. A real season counts only what was logged. The demo shows its sample
+   season plus anything logged in it, from the same stops as the map, so the two agree. */
+function passportStats(){
+  if(isRealAccount()) return derivedStats();
+  var list = mapStops(), map = seasonMapStats(list), games = 0, wins = 0;
+  list.forEach(function(s){ (s.games || []).forEach(function(g){ games++; if(g.res === "W") wins++; }); });
+  store.posts.forEach(function(p){
+    if(p.type === "result" && p.score){ games++; if(p.score.res === "WIN") wins++; }
+  });
+  return { clubs:map.clubs, prov:map.regions, games:games, win:games ? Math.round(wins * 100 / games) : 0 };
+}
+/* marks every main screen of the sample season */
+function demoBadge(){ return isRealAccount() ? "" : ' <span class="demo-badge" aria-label="Demo season">DEMO</span>'; }
 function passportWinLabel(stats){
-  stats = stats || derivedStats();
+  stats = stats || passportStats();
   return stats.games ? (stats.win + "%") : "—";
 }
 function passportHeadlineAccent(stats){
-  var clubs = (stats || derivedStats()).clubs;
+  var clubs = (stats || passportStats()).clubs;
   if(clubs <= 0) return "this season";
   if(clubs === 1) return "first club";
   return "coast to coast";
@@ -2413,7 +2429,7 @@ function classicBridge(){
 }
 
 function viewPassport(){
-  var s = derivedStats();
+  var s = passportStats();
   var real = isRealAccount();
   // Mini season map: the same projected pins as the full-screen map, travel order joined.
   var mstops = mapStops(), mhome = homeStop();
@@ -2451,20 +2467,20 @@ function viewPassport(){
       '<div class="sub">' + esc((mhome.city ? mhome.city + ", " : "") + mhome.prov) + (mhome.dir && mhome.dir.sheets ? ' · ' + mhome.dir.sheets + ' sheets' : '') + '</div></div>' +
       '<span class="score">' + (store.visits[mhome.id] || []).length + ' visits</span></div>' : '';
   var nVisited = visitedStops().length;
-  var mapMeta = nVisited + (nVisited === 1 ? ' VISIT LOCATION LOGGED' : ' VISIT LOCATIONS LOGGED');
+  var mapMeta = !real ? s.clubs + (s.clubs === 1 ? ' CLUB' : ' CLUBS') + ' · SAMPLE SEASON' : nVisited + (nVisited === 1 ? ' VISIT LOCATION LOGGED' : ' VISIT LOCATIONS LOGGED');
 
   return statusbar(false) +
     '<div class="appbar">' +
-      '<div class="brand"><span class="ring"></span><b>CurlPlan</b></div>' +
+      '<div class="brand"><span class="ring"></span><b>CurlPlan</b>' + demoBadge() + '</div>' +
       appearanceButton(me.initials) +
     '</div>' +
     '<div class="scroll">' +
       '<div>' +
-        '<div class="eyebrow">Your device log</div>' +
+        '<div class="eyebrow">' + (real ? 'Your device log' : 'Demo season') + '</div>' +
         '<h1 class="serif" style="font-size:34px; line-height:1.04; color:var(--ink); margin:3px 0 0;">On the ice, ' +
           '<span class="ital accent-deep">' + esc(passportHeadlineAccent(s)) + '</span></h1>' +
       '</div>' +
-      '<p style="color:var(--muted);">Totals reflect your saved visits and results on this device. Sample club records are separate.</p>' +
+      '<p style="color:var(--muted);">' + (real ? 'Totals come from the visits and results you log.' : 'Totals cover the sample season, plus anything you log in the demo.') + '</p>' +
       '<div class="card telemetry">' +
         '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
         '<div class="cell"><div class="num">' + s.prov + '</div><div class="lab">PROV</div></div><div class="vline"></div>' +
@@ -2579,7 +2595,7 @@ function viewLocker(){
   return statusbar(false) +
     '<div class="appbar" style="flex-direction:column; align-items:stretch; gap:0;">' +
       '<div style="display:flex; align-items:center; justify-content:space-between;">' +
-        '<h1 class="serif" style="font-size:28px; color:var(--ink); margin:0;">Locker Room</h1>' +
+        '<h1 class="serif" style="font-size:28px; color:var(--ink); margin:0;">Locker Room' + demoBadge() + '</h1>' +
         '<button class="backbtn" data-action="toggle-locker-search" aria-label="' + (ui.lockerSearch ? 'Close search' : 'Search feed') + '" style="font-size:17px;">' + (ui.lockerSearch ? '✕' : '⌕') + '</button></div>' +
       searchRow +
       '<div style="display:flex; gap:22px; margin-top:12px; border-bottom:1px solid var(--line);">' +
@@ -2623,7 +2639,7 @@ function viewSpiels(){
   }).join("");
 
   return statusbar(false) +
-    '<div class="appbar"><h1 class="serif" style="font-size:28px; color:var(--ink); margin:0;">Spiels</h1>' +
+    '<div class="appbar"><h1 class="serif" style="font-size:28px; color:var(--ink); margin:0;">Spiels' + demoBadge() + '</h1>' +
       '<button class="backbtn" data-action="new-spiel" aria-label="Add event" style="font-size:20px;">+</button></div>' +
     '<div class="scroll">' +
       '<p>Attendance intent is saved on this device; it is not registration.</p>' +
@@ -2655,7 +2671,7 @@ function viewRoster(){
     ? '<div class="field" style="margin:0 0 4px;"><input id="roster-q" aria-label="Search your circle" placeholder="Search your circle" value="' + esc(ui.rosterQ) + '" autocomplete="off"></div>'
     : '';
   return statusbar(false) +
-    '<div class="appbar"><h1 class="serif" style="font-size:28px; color:var(--ink); margin:0;">Roster</h1>' +
+    '<div class="appbar"><h1 class="serif" style="font-size:28px; color:var(--ink); margin:0;">Roster' + demoBadge() + '</h1>' +
       '<div style="display:flex; gap:8px;">' +
         '<button class="backbtn" data-action="toggle-roster-search" aria-label="' + (ui.rosterSearch ? 'Close roster search' : 'Search roster') + '" style="font-size:17px;">' + (ui.rosterSearch ? '✕' : '⌕') + '</button>' +
         '<button class="backbtn" data-action="new-curler" aria-label="Add curler" style="font-size:20px;">+</button>' +
@@ -2698,6 +2714,9 @@ function mapStops(){
     return list;
   }
   stops.slice().sort(function(a, b){ return monthRank(a) - monthRank(b); }).forEach(add);
+  // directory clubs logged in the demo join the sample season, as they do on the Passport
+  visitedStops().slice().sort(function(a, b){ return firstVisitAt(a.id) - firstVisitAt(b.id); })
+    .forEach(function(v){ add(stop(v.id)); });
   return list;
 }
 /* equirectangular projection (cos-latitude corrected) fit into a w×h box */
@@ -2756,11 +2775,27 @@ function mapStopVisible(st){
   }
   return ok;
 }
-function mapRouteSVG(list){
-  if(mapUI.route === "off" || list.length < 2) return "";
+function mapFiltering(){ return mapUI.filter !== "all" || !!mapUI.q.trim(); }
+/* says why the map has nothing to show for this filter and search */
+function mapEmptyMessage(){
+  var q = mapUI.q.trim(), f = mapUI.filter;
+  if(!q) return f === "wins" ? "No wins recorded at your clubs yet" : f === "people" ? "No one met at your clubs yet" : "No stops to show";
+  if(f === "wins") return "No clubs with wins match “" + q + "”";
+  if(f === "people") return "No clubs with people you met match “" + q + "”";
+  if(f === "home") return "Home ice does not match “" + q + "”";
+  return "No clubs on your map match “" + q + "”";
+}
+function mapEmptyHTML(list){
+  if(!list.length || !mapFiltering() || list.some(mapStopVisible)) return "";
+  return '<div class="fmap-empty fmap-card"><span>' + esc(mapEmptyMessage()) + '</span><button type="button" data-action="map-reset">Show all</button></div>';
+}
+/* joins only the stops that pass the filter; "From home" always starts at home ice */
+function mapRouteSVG(all){
+  var list = all.filter(mapStopVisible);
+  if(mapUI.route === "off" || !list.length) return "";
   var P = mapUI.pts, home = homeStop() || list[0], lines = [];
-  if(mapUI.route === "order") lines.push(list.map(function(s){ return P[s.id].x.toFixed(1) + "," + P[s.id].y.toFixed(1); }).join(" "));
-  else list.forEach(function(s){ if(s.id !== home.id && P[home.id]) lines.push(P[home.id].x.toFixed(1) + "," + P[home.id].y.toFixed(1) + " " + P[s.id].x.toFixed(1) + "," + P[s.id].y.toFixed(1)); });
+  if(mapUI.route === "order" && list.length > 1) lines.push(list.map(function(s){ return P[s.id].x.toFixed(1) + "," + P[s.id].y.toFixed(1); }).join(" "));
+  if(mapUI.route === "home") list.forEach(function(s){ if(s.id !== home.id && P[home.id]) lines.push(P[home.id].x.toFixed(1) + "," + P[home.id].y.toFixed(1) + " " + P[s.id].x.toFixed(1) + "," + P[s.id].y.toFixed(1)); });
   return '<svg width="' + mapUI.w + '" height="' + mapUI.h + '" aria-hidden="true">' + lines.map(function(pts){
     return '<polyline points="' + pts + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9" opacity="0.85" vector-effect="non-scaling-stroke"/>';
   }).join("") + '</svg>';
@@ -2793,7 +2828,7 @@ function viewMap(){
         '<line x1="96" y1="120" x2="96" y2="812"/><line x1="192" y1="120" x2="192" y2="812"/><line x1="288" y1="120" x2="288" y2="812"/></g>' +
     '</svg>' +
     '<div class="pebble-tex" aria-hidden="true"></div>' +
-    '<div class="fmap-world" id="fmap-world" style="' + transform + '">' + mapRouteSVG(list) + pins + '</div>' +
+    '<div class="fmap-world" id="fmap-world" style="' + transform + '"><div id="fmap-route">' + mapRouteSVG(list) + '</div>' + pins + '</div>' +
     '<div class="fmap-float">' + statusbar(false) + '</div>' +
     '<div class="fmap-float fmap-top">' +
       '<button type="button" class="fmap-round fmap-card" data-action="back" aria-label="Back to passport">‹</button>' +
@@ -2801,6 +2836,7 @@ function viewMap(){
         '<input id="map-q" type="search" autocomplete="off" placeholder="Search clubs &amp; cities" value="' + esc(mapUI.q) + '"></div>' +
     '</div>' +
     '<div class="fmap-float fmap-chips" role="group" aria-label="Filter stops">' + chips + '</div>' +
+    '<div class="fmap-float" id="fmap-status" role="status">' + mapEmptyHTML(list) + '</div>' +
     '<div class="fmap-ctrls">' +
       '<div class="fmap-zoom fmap-card"><button type="button" data-action="map-zoom" data-val="in" aria-label="Zoom in">+</button><button type="button" data-action="map-zoom" data-val="out" aria-label="Zoom out">−</button></div>' +
       '<button type="button" class="fmap-locate fmap-card" data-action="map-locate" aria-label="Center on ' + (home ? 'home ice' : 'your season') + '">⌖</button>' +
@@ -2809,17 +2845,19 @@ function viewMap(){
         '<span><span class="k">Route</span><span class="v">' + ROUTE_LABELS[mapUI.route] + '</span></span></button>' +
     '</div>' +
     '<div style="flex:1;"></div>' +
-    (mapUI.sel ? mapStopSheet(stop(mapUI.sel), list) : mapSummarySheet(list, real)) +
+    '<div id="fmap-sheet" style="flex:none; display:flex; flex-direction:column;">' + (mapUI.sel ? mapStopSheet(stop(mapUI.sel), list) : mapSummarySheet(list, real)) + '</div>' +
   '</div>';
 }
 function mapSummarySheet(list, real){
   var s = seasonMapStats(list);
-  var meta = real ? seasonLabel() + " · on this device" : defaultMe.season.replace(/^Season\s+/i, "").replace(/in progress/i, "sample season");
+  var shown = list.filter(mapStopVisible).length;
+  var meta = mapFiltering() && list.length ? "Showing " + shown + " of " + list.length + (list.length === 1 ? " stop" : " stops")
+    : real ? seasonLabel() + " · on this device" : defaultMe.season.replace(/^Season\s+/i, "").replace(/in progress/i, "sample season");
   return '<div class="fmap-float fmap-sheet fmap-card">' +
     '<div class="grab" aria-hidden="true"></div>' +
     '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:13px;">' +
       '<div><h2>Your season map</h2><div class="meta">' + esc(meta) + '</div></div>' +
-      (list.length ? '<button type="button" class="lnk" data-action="map-step" data-val="first">Timeline ›</button>' : '') +
+      (shown > 1 ? '<button type="button" class="lnk" data-action="map-step" data-val="first">Timeline ›</button>' : '') +
     '</div>' +
     '<div class="fmap-stats">' +
       '<div class="cell"><div class="num">' + s.clubs + '</div><div class="lab">CLUBS</div></div><div class="vline"></div>' +
@@ -2839,7 +2877,7 @@ function mapStopSheet(st, list){
   var people = (st.met || []).map(function(id){ return curler(id); }).filter(Boolean);
   var names = people.map(function(c){ return c.name.split(" ")[0]; });
   var peopleLabel = names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names[names.length - 1] : (names[0] || "No one logged here yet");
-  var idx = list.indexOf(st);
+  var shown = list.filter(mapStopVisible), idx = shown.map(function(s){ return s.id; }).indexOf(st.id);
   var meta = "📍 " + stopSheetPlace(st);
   var record = st.record && st.record !== "—" ? st.record : (visits ? visits + (visits === 1 ? " visit" : " visits") : "—");
   return '<div class="fmap-float fmap-sheet fmap-card" role="region" aria-label="' + esc(st.name) + '">' +
@@ -2859,7 +2897,7 @@ function mapStopSheet(st, list){
     '<div style="display:flex; align-items:center; gap:10px; margin-bottom:16px; min-height:36px;">' +
       (people.length ? '<div class="stack" style="padding-left:2px;">' + people.map(function(c){ return avatar(c.initials, 36); }).join("") + '</div>' : '') +
       '<span style="font:500 13px \'Hanken Grotesk\'; color:var(--muted);">' + esc(peopleLabel) + '</span>' +
-      (list.length > 1 ? '<button type="button" class="lnk" style="margin-left:auto; font:600 12px \'Hanken Grotesk\'; color:var(--accent-deep); background:none; border:0; cursor:pointer; min-height:44px;" data-action="map-step" data-val="next" aria-label="Next stop">' + (idx + 1) + '/' + list.length + ' ›</button>' : '') +
+      (shown.length > 1 ? '<button type="button" class="lnk" style="margin-left:auto; font:600 12px \'Hanken Grotesk\'; color:var(--accent-deep); background:none; border:0; cursor:pointer; min-height:44px;" data-action="map-step" data-val="next" aria-label="Next stop, ' + (idx + 1) + ' of ' + shown.length + '">' + (idx + 1) + '/' + shown.length + ' ›</button>' : '') +
     '</div>' +
     '<div style="display:flex; gap:10px;">' +
       '<button type="button" class="b solid" style="flex:1; box-shadow:0 12px 24px -12px var(--accent-glow);" data-action="stop" data-id="' + esc(st.id) + '">Open club</button>' +
@@ -4108,7 +4146,7 @@ el("screen").addEventListener("keydown", function(e){
   if(e.key === "Enter" && e.target.id === "ob-name"){ e.preventDefault(); obNext(); return; }
   if(e.key === "Enter" && e.target.id === "map-q"){
     e.preventDefault(); var hit = mapStops().filter(mapStopVisible)[0];
-    if(hit) mapSelect(hit.id); else toast("No club matches that search");
+    if(hit) mapSelect(hit.id);   // a search with no match already says so under the filters
     return;
   }
   if(e.key === "Escape" && mapUI.sel && el("fmap") && !activeSheet){ mapClear(); return; }
@@ -4156,6 +4194,7 @@ el("screen").addEventListener("click", function(e){
     case "map-pin":    if(!mapSuppressClick) mapSelect(id); break;
     case "map-clear":  mapClear(); break;
     case "map-step":   mapStep(t.getAttribute("data-val")); break;
+    case "map-reset":  mapUI.filter = "all"; mapUI.q = ""; mapUI.sel = null; render(); break;
     case "map-filter": mapUI.filter = t.getAttribute("data-val"); mapUI.sel = null; render(); break;
     case "map-route": {
       var rk = ["order", "home", "off"]; mapUI.route = rk[(rk.indexOf(mapUI.route) + 1) % rk.length]; render();
@@ -4337,7 +4376,12 @@ el("screen").addEventListener("input", function(e){
       var st = stop(b.getAttribute("data-id")), vis = !!st && mapStopVisible(st);
       b.classList.toggle("dim", !vis);
       if(vis){ b.removeAttribute("tabindex"); b.removeAttribute("aria-hidden"); } else { b.setAttribute("tabindex", "-1"); b.setAttribute("aria-hidden", "true"); }
+      b.classList.remove("sel");
     });
+    // redraw around the search box so it keeps focus while typing
+    if(el("fmap-route")) el("fmap-route").innerHTML = mapRouteSVG(list);
+    if(el("fmap-status")) el("fmap-status").innerHTML = mapEmptyHTML(list);
+    if(el("fmap-sheet")) el("fmap-sheet").innerHTML = mapSummarySheet(list, isRealAccount());
     return;
   }
   if(e.target.id === "locker-q"){ ui.lockerQ = e.target.value; var ln = el("locker-list"); if(ln) ln.innerHTML = lockerCards(); }

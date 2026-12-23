@@ -72,3 +72,7 @@ Historical entries extracted from the root project guide on 2026-12-15. The [cur
 [2026-12-22] [CurlPlan] [fix] Audit #6 Passport stats polish: 0-game WIN shows —, single-club headline drops coast to coast, US seasons show MI, visit/stop subtitles show city
 [2026-12-22] [CurlPlan] [feat] Settings profile edit after onboarding, sign-out confirmation that season data remains on the device, and Settings sheet title (Audit #8 / Q-009)
 [2026-12-22] [CurlPlan] [docs] Q-020 E1/E2 account foundation pass/gap audit (`docs/account-e1-e2-audit.md`); local fixtures only
+[2026-12-22] [CurlPlan] [fix] Web: back from a screen opened at the bare URL returns to the Passport instead of staying put
+[2026-12-22] [CurlPlan] [fix] iOS club page: a visit, ice or review form reopened right after "Discard draft" starts fresh instead of bringing the old fields back
+[2026-12-22] [CurlPlan] [feat] Demo Passport and season map share one set of totals, with a DEMO badge on every tab (Audit #7 / Q-008)
+[2026-12-22] [CurlPlan] [feat] Season map: empty-filter message with Show all, route and Timeline follow the filter, first view keeps pins clear of the controls (Audit #10 / Q-011)

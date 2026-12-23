@@ -41,22 +41,51 @@ function launch() {
   return c;
 }
 let app = launch();
+// The demo Passport shows the sample season (8 games, 5 wins) plus what the user logs.
+const SAMPLE = { games: 8, wins: 5 };
 function assertPassportGames(count) {
-  assert.match(app.viewPassport(), new RegExp('class="num">' + count + '</div><div class="lab">GAMES'));
+  assert.match(app.viewPassport(), new RegExp('class="num">' + (SAMPLE.games + count) + '</div><div class="lab">GAMES'));
 }
-function assertPassportWin(label) {
-  const passport = app.viewPassport();
-  if (label === "—") {
-    assert.match(passport, /class="num accent">—<\/div><div class="lab">WIN/);
-    assert.doesNotMatch(passport, /0<span[^>]*>%<\/span><\/div><div class="lab">WIN/);
-  } else {
-    assert.match(passport, new RegExp('class="num accent">' + label + '<span[^>]*>%</span></div><div class="lab">WIN'));
-  }
+function assertPassportWin(loggedWins, loggedGames) {
+  const label = Math.round((SAMPLE.wins + loggedWins) * 100 / (SAMPLE.games + loggedGames));
+  assert.match(app.viewPassport(), new RegExp('class="num accent">' + label + '<span[^>]*>%</span></div><div class="lab">WIN'));
 }
 assertPassportGames(0);
-assertPassportWin("—");
+assertPassportWin(0, 0);
+assert.equal(app.derivedStats().games, 0, "Samples are not personal results");
+// The demo Passport and the map read the same totals, and every tab is marked as demo.
+function assertDemoTotalsAgree() {
+  const passport = app.passportStats(), map = app.seasonMapStats(app.mapStops());
+  assert.equal(passport.clubs, map.clubs); assert.equal(passport.prov, map.regions);
+  assert.match(app.viewPassport(), new RegExp(map.clubs + " CLUBS · SAMPLE SEASON"));
+}
+assertDemoTotalsAgree();
+app.store.visits["duluth-curling-club"] = [{ date:"2026-01-20", note:"", at:1 }];
+assert.equal(app.passportStats().clubs, 6, "A logged directory club joins the demo season"); assertDemoTotalsAgree();
+delete app.store.visits["duluth-curling-club"];
+["viewPassport", "viewLocker", "viewSpiels", "viewRoster"].forEach(view => assert.match(app[view](), /class="demo-badge"/, view));
+
+// Map filters: the route joins only shown stops, and an empty result says why.
+app.mapUI.pts = app.projectStops(app.mapStops(), 384, 812, { t:190, r:84, b:250, l:40 });
+const mapStops = app.mapStops(), routePoints = () => (app.mapRouteSVG(mapStops).match(/points="([^"]*)"/)?.[1] || "").split(" ").filter(Boolean).length;
+assert.equal(routePoints(), 5);
+app.mapUI.filter = "people"; assert.equal(routePoints(), 4); assert.equal(app.mapEmptyHTML(mapStops), "");
+assert.match(app.mapSummarySheet(mapStops, false), /Showing 4 of 5 stops/);
+assert.match(app.mapSummarySheet(mapStops, false), /Timeline/);
+app.mapUI.filter = "wins"; assert.equal(routePoints(), 0);
+assert.doesNotMatch(app.mapSummarySheet(mapStops, false), /Timeline/, "One stop is not a timeline");
+app.mapUI.route = "home"; assert.equal(routePoints(), 2); app.mapUI.route = "order";
+app.mapUI.filter = "all"; app.mapUI.q = "<zz>";
+assert.match(app.mapEmptyHTML(mapStops), /No clubs on your map match “&lt;zz&gt;”/);
+app.mapUI.q = "";
+
+// A real season keeps the early-season Passport: a dash, "this season", no demo badge.
+app.auth.session = "local"; app.auth.profile = { name:"Pat Lee", role:"Skip", exp:"Veteran", clubId:"eau-claire-curling-club" };
+app.refreshStore();
+assert.match(app.viewPassport(), /class="num accent">—<\/div><div class="lab">WIN/);
 assert.match(app.viewPassport(), /this season/);
-assert.doesNotMatch(app.viewPassport(), /coast to coast/);
+assert.doesNotMatch(app.viewPassport(), /coast to coast|demo-badge|SAMPLE SEASON/);
+app = launch();
 const kelownaShare = app.clubSharePayload(app.stop("kelowna"));
 assert.equal(kelownaShare.previewTitle, "Kelowna Curling Club · BC");
 assert.equal(kelownaShare.url, "https://davehomeassist.github.io/curl-plan/#stop/kelowna");
@@ -154,15 +183,15 @@ app.field("for", "-1"); assert.equal(app.submitCompose("result"), false);
 app.field("for", "8"); assert.equal(app.submitCompose("result"), true);
 assertPassportGames(1);
 assert.equal(app.derivedStats().win, 100);
-assertPassportWin("100");
+assertPassportWin(1, 1);
 post = app.store.posts[0]; app.openCompose(null, post.id); app.field("for", "1");
 assert.equal(app.submitCompose("result"), true); assert.equal(app.store.posts[0].score.res, "LOSS");
 assert.equal(app.derivedStats().win, 0);
-assertPassportWin("0");
+assertPassportWin(0, 1);
 assertPassportGames(1);
 const resultID = post.id;
 assert.equal(app.deleteOwnedRecord("post", resultID), true);
-app = launch(); assertPassportGames(0); assertPassportWin("—");
+app = launch(); assertPassportGames(0); assertPassportWin(0, 0);
 app.openCompose("result"); app.field("for", "8"); app.field("ag", "2");
 assert.equal(app.submitCompose("result"), true);
 post = app.store.posts[0];

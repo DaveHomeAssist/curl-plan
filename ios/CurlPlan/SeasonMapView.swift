@@ -14,11 +14,13 @@ struct SeasonMapView: View {
     /// Called with a stop ID when the user chooses Open club.
     let onOpenClub: (String) -> Void
 
-    enum Filter: String, CaseIterable { case all, wins, people, home }
-    enum RouteMode: String, CaseIterable {
-        case order, home, off
-        var label: String { self == .order ? "Travel order" : self == .home ? "From home" : "Off" }
-        var next: RouteMode { self == .order ? .home : self == .home ? .off : .order }
+    typealias Filter = SeasonMapRules.Filter
+    typealias RouteMode = SeasonMapRules.RouteMode
+
+    /// Measured edges of the floating controls, so the first fit can keep every pin clear of them.
+    private struct Chrome: Equatable {
+        var map = CGRect.zero, top = CGRect.zero, controls = CGRect.zero, sheet = CGRect.zero
+        var measured: Bool { ![map, top, controls, sheet].contains { $0.isEmpty } }
     }
 
     @State private var filter: Filter = .all
@@ -27,34 +29,30 @@ struct SeasonMapView: View {
     @State private var selected: String?
     @State private var camera: MapCameraPosition = .automatic
     @State private var region: MKCoordinateRegion?
+    @State private var chrome = Chrome()
+    @State private var framed = false
 
     private var list: [Stop] { store.mapStops() }
     private var home: Stop? { store.homeStop() }
 
     private func visible(_ s: Stop) -> Bool {
-        var ok: Bool
-        switch filter {
-        case .all: ok = true
-        case .wins: ok = Store.recordWins(s)
-        case .people: ok = !s.met.isEmpty
-        case .home: ok = home?.id == s.id
-        }
-        let terms = query.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        if ok, !terms.isEmpty {
-            let hay = [s.name, s.club, s.city, s.prov].joined(separator: " ").lowercased()
-            ok = terms.allSatisfy { hay.contains($0) }
-        }
-        return ok
+        SeasonMapRules.matches(s, filter: filter, query: query, homeID: home?.id)
     }
+    private var filtering: Bool { filter != .all || !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         let stops = list
         ZStack {
             map(stops)
             let searching = !directoryMatches(stops).isEmpty
+            let empty = !searching && !stops.isEmpty && filtering && !stops.contains(where: visible)
             VStack(spacing: 0) {
-                topBar
-                if searching { directoryResults(stops) } else { chips }
+                VStack(spacing: 0) {
+                    topBar
+                    if searching { directoryResults(stops) } else { chips }
+                }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.top = $0 }
+                if empty { emptyPill }
                 Spacer(minLength: 0)
                 // While directory results are up, they get the room; the sheet comes back
                 // when the search is cleared.
@@ -62,46 +60,58 @@ struct SeasonMapView: View {
                     HStack(alignment: .bottom) {
                         Spacer()
                         controls(stops)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.controls = $0 }
                     }
                     .padding(.horizontal, 18)
                     .padding(.bottom, 12)
-                    if let id = selected, let st = stops.first(where: { $0.id == id }) {
-                        stopSheet(st, stops)
-                    } else {
-                        summarySheet(stops)
+                    Group {
+                        if let id = selected, let st = stops.first(where: { $0.id == id }) {
+                            stopSheet(st, stops)
+                        } else {
+                            summarySheet(stops)
+                        }
                     }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.sheet = $0 }
                 }
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(settings.screen.ignoresSafeArea())
-        .onAppear { camera = fit(stops) }
-        .onChange(of: filter) { _, _ in deselectHidden(stops) }
-        .onChange(of: query) { _, _ in deselectHidden(stops) }
+        .onChange(of: chrome) { _, _ in
+            guard !framed, chrome.measured else { return }
+            framed = true
+            camera = fit(stops)
+        }
+        .onChange(of: filter) { _, _ in filterChanged(stops) }
+        .onChange(of: query) { _, _ in filterChanged(stops) }
     }
 
-    private func deselectHidden(_ stops: [Stop]) {
+    private func filterChanged(_ stops: [Stop]) {
         if let id = selected, let st = stops.first(where: { $0.id == id }), !visible(st) { selected = nil }
+        if filtering, !stops.isEmpty, !stops.contains(where: visible), directoryMatches(stops).isEmpty {
+            AccessibilityNotification.Announcement(SeasonMapRules.emptyMessage(filter: filter, query: query)).post()
+        }
     }
 
     // MARK: Map
 
     private func coordinate(_ s: Stop) -> CLLocationCoordinate2D { .init(latitude: s.lat, longitude: s.lng) }
 
-    /// Frames every stop in the band between the chips and the bottom sheet:
-    /// the region runs south of the pins so the sheet never covers them.
+    /// Frames every stop clear of the search bar, the controls and the bottom sheet.
     private func fit(_ stops: [Stop]) -> MapCameraPosition {
-        guard let first = stops.first else { return .automatic }
-        var minLat = first.lat, maxLat = first.lat, minLng = first.lng, maxLng = first.lng
-        for s in stops {
-            minLat = min(minLat, s.lat); maxLat = max(maxLat, s.lat)
-            minLng = min(minLng, s.lng); maxLng = max(maxLng, s.lng)
-        }
-        let latSpan = min(max((maxLat - minLat) * 2.4, 4), 150)
-        let lngSpan = min(max((maxLng - minLng) * 1.4, 4), 300)
-        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2 - latSpan * 0.16,
-                                            longitude: (minLng + maxLng) / 2)
-        return .region(MKCoordinateRegion(center: center, span: .init(latitudeDelta: latSpan, longitudeDelta: lngSpan)))
+        let m = chrome.map
+        // Room for half a pin and its label on every side.
+        let side = 44.0, pin = 24.0, label = 38.0
+        let top = chrome.top.maxY - m.minY + label
+        let bands = [
+            SeasonMapRules.Insets(top: top, leading: side, bottom: m.maxY - chrome.sheet.minY + pin,
+                                  trailing: m.maxX - chrome.controls.minX + pin),
+            SeasonMapRules.Insets(top: top, leading: side, bottom: m.maxY - chrome.controls.minY + pin, trailing: side),
+        ]
+        guard let f = SeasonMapRules.fit(stops, width: m.width, height: m.height, bands: bands) else { return .automatic }
+        let world = MKMapSize.world
+        return .rect(MKMapRect(x: f.x * world.width, y: f.y * world.height,
+                               width: f.width * world.width, height: f.height * world.height))
     }
 
     private func map(_ stops: [Stop]) -> some View {
@@ -122,13 +132,15 @@ struct SeasonMapView: View {
         .mapControls { MapCompass().mapControlVisibility(.hidden) }
         .onMapCameraChange(frequency: .onEnd) { context in region = context.region }
         .ignoresSafeArea()
+        .background {
+            Color.clear.ignoresSafeArea()
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chrome.map = $0 }
+        }
     }
 
     private func routeLines(_ stops: [Stop]) -> [(String, [CLLocationCoordinate2D])] {
-        guard route != .off, stops.count > 1 else { return [] }
-        if route == .order { return [("order", stops.map(coordinate))] }
-        let origin = home ?? stops[0]
-        return stops.filter { $0.id != origin.id }.map { ("home-" + $0.id, [coordinate(origin), coordinate($0)]) }
+        SeasonMapRules.route(stops.filter(visible), home: home, mode: route)
+            .map { ($0.map(\.id).joined(separator: ">"), $0.map(coordinate)) }
     }
 
     private func pin(_ st: Stop) -> some View {
@@ -324,13 +336,37 @@ struct SeasonMapView: View {
         .accessibilityLabel("Filter stops")
     }
 
+    /// Says why the map looks empty, and undoes it.
+    private var emptyPill: some View {
+        HStack(spacing: 4) {
+            Text(SeasonMapRules.emptyMessage(filter: filter, query: query))
+                .font(.grotesk(13, .semibold)).foregroundStyle(settings.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("curlplan.map.empty")
+            Button { filter = .all; query = "" } label: {
+                Text("Show all").font(.grotesk(13, .bold)).foregroundStyle(settings.accent)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Show all stops")
+            .accessibilityIdentifier("curlplan.map.empty.reset")
+        }
+        .padding(.leading, 16).padding(.trailing, 6)
+        .background(settings.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
+        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func controls(_ stops: [Stop]) -> some View {
         VStack(alignment: .trailing, spacing: 12) {
             VStack(spacing: 0) {
-                Button { zoom(0.5) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                Button { zoom(0.5) } label: { Image(systemName: "plus").frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("Zoom in")
                 Rectangle().fill(settings.line).frame(width: 44, height: 1)
-                Button { zoom(2) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                Button { zoom(2) } label: { Image(systemName: "minus").frame(width: 44, height: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("Zoom out")
             }
             .buttonStyle(.plain)
@@ -364,7 +400,6 @@ struct SeasonMapView: View {
                 .shadow(color: .black.opacity(0.2), radius: 10, y: 6)
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Route: \(route.label)")
             .accessibilityHint("Changes how stops are joined")
             .accessibilityIdentifier("curlplan.map.route")
@@ -390,7 +425,10 @@ struct SeasonMapView: View {
 
     private func summarySheet(_ stops: [Stop]) -> some View {
         let s = store.seasonMapStats(stops)
-        let meta = store.isRealAccount
+        let shown = stops.filter(visible).count
+        // Totals stay the season's; the line under the title says how much of it is showing.
+        let meta = filtering && !stops.isEmpty ? "Showing \(shown) of \(stops.count) \(stops.count == 1 ? "stop" : "stops")"
+            : store.isRealAccount
             ? "\(Store.seasonLabel()) · on this device"
             : Seed.me.season.replacingOccurrences(of: "Season ", with: "")
                 .replacingOccurrences(of: "in progress", with: "sample season")
@@ -399,20 +437,23 @@ struct SeasonMapView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Your season map").font(.serif(24)).foregroundStyle(settings.ink)
                     Text(meta.uppercased()).font(.mono(10, .medium)).foregroundStyle(settings.muted)
+                        .accessibilityIdentifier("curlplan.map.meta")
                 }
                 Spacer()
-                if !stops.isEmpty {
+                if shown > 1 {
                     Button { step("first", stops) } label: {
                         Text("Timeline ›").font(.grotesk(12, .semibold)).foregroundStyle(settings.accent)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Timeline, first stop")
+                    .accessibilityIdentifier("curlplan.map.timeline")
                 }
             }
             .padding(.bottom, 13)
             HStack(spacing: 0) {
                 statCell("\(s.clubs)", "CLUBS")
+                    .accessibilityIdentifier("curlplan.map.clubs")
                 VRule()
                 statCell("\(s.regions)", s.regionLabel)
                 VRule()
@@ -453,7 +494,8 @@ struct SeasonMapView: View {
         let names = people.map { $0.name.split(separator: " ").first.map(String.init) ?? $0.name }
         let peopleLabel = names.count > 1 ? names.dropLast().joined(separator: ", ") + " & " + names.last!
             : (names.first ?? "No one logged here yet")
-        let idx = stops.firstIndex { $0.id == st.id } ?? 0
+        let shown = stops.filter(visible)
+        let idx = shown.firstIndex { $0.id == st.id } ?? 0
         let record = st.record != "—" ? st.record : (visits > 0 ? "\(visits) \(visits == 1 ? "visit" : "visits")" : "—")
         return sheet {
             HStack(alignment: .top, spacing: 13) {
@@ -487,13 +529,14 @@ struct SeasonMapView: View {
                 }
                 Text(peopleLabel).font(.grotesk(13, .medium)).foregroundStyle(settings.muted)
                 Spacer(minLength: 0)
-                if stops.count > 1 {
+                if shown.count > 1 {
                     Button { step("next", stops) } label: {
-                        Text("\(idx + 1)/\(stops.count) ›").font(.grotesk(12, .semibold)).foregroundStyle(settings.accent)
+                        Text("\(idx + 1)/\(shown.count) ›").font(.grotesk(12, .semibold)).foregroundStyle(settings.accent)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Next stop, \(idx + 1) of \(stops.count)")
+                    .accessibilityLabel("Next stop, \(idx + 1) of \(shown.count)")
+                    .accessibilityIdentifier("curlplan.map.next")
                 }
             }
             .padding(.bottom, 16)

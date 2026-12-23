@@ -81,6 +81,7 @@ struct LockerRoomView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Locker Room").font(.serif(28)).foregroundStyle(settings.ink)
+                DemoBadge()
                 Spacer()
                 Button {
                     withAnimation { searching.toggle() }

@@ -20,6 +20,7 @@ struct RosterView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Roster").font(.serif(28)).foregroundStyle(settings.ink)
+                DemoBadge()
                 Spacer()
                 HStack(spacing: 10) {
                     Button {

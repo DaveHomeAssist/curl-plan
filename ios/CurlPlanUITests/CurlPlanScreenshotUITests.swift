@@ -120,7 +120,7 @@ final class CurlPlanScreenshotUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Open settings"].waitForExistence(timeout: 20), "Passport header")
         let hero = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "coast to coast")).firstMatch
         XCTAssertTrue(hero.waitForExistence(timeout: 8), "Passport hero")
-        XCTAssertTrue(app.staticTexts["4 VISIT LOCATIONS LOGGED"].waitForExistence(timeout: 8), "Logged season map")
+        XCTAssertTrue(app.staticTexts["5 CLUBS · SAMPLE SEASON"].waitForExistence(timeout: 8), "Sample season map")
         XCTAssertFalse(app.staticTexts["No visits logged yet — open a sample club and choose Log visit."].exists)
     }
 

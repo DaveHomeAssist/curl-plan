@@ -438,8 +438,11 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(st.win, 50)
         XCTAssertEqual(st.clubs, 1)
         XCTAssertEqual(st.prov, 1)
-        XCTAssertEqual(s.passportWinLabel(), "50%")
-        XCTAssertEqual(s.passportHeadlineAccent(), "first club")
+        XCTAssertEqual(s.passportWinLabel(st), "50%")
+        XCTAssertEqual(s.passportHeadlineAccent(st), "first club")
+        // The demo Passport adds these to the sample season instead of standing alone.
+        XCTAssertEqual(s.passportStats().games, 10)
+        XCTAssertEqual(s.passportStats().clubs, s.seasonMapStats(s.mapStops()).clubs)
     }
 
     func testPassportPolishZeroGamesSingleClubAndCitySubtitle() throws {
@@ -467,7 +470,7 @@ final class StoreTests: XCTestCase {
     func testDemoSeasonKeepsKilometresAndSeedStopSubtitles() throws {
         let s = Store(); s.exploreDemo()
         XCTAssertFalse(s.usesMiles(locale: Locale(identifier: "en_US")))
-        XCTAssertEqual(s.passportWinLabel(), "—")
+        XCTAssertEqual(s.passportWinLabel(), "63%", "The demo Passport shows the sample season's results")
         let kelowna = try XCTUnwrap(s.stop("kelowna"))
         XCTAssertEqual(Store.stopVisitSubtitle(kelowna), "BC · Kelowna Curling Club")
         XCTAssertEqual(Store.stopSheetPlace(kelowna), "KELOWNA CURLING CLUB · JAN 9–11")

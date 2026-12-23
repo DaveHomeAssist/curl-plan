@@ -15,7 +15,7 @@ struct PassportView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     hero
                     telemetry
-                    Text(store.isDemo ? "Totals reflect your saved visits and results on this device. Sample club records are separate."
+                    Text(store.isDemo ? "Totals cover the sample season, plus anything you log in the demo."
                          : "Totals come from the visits and results you log.")
                         .font(.grotesk(13)).foregroundStyle(settings.muted)
                     SeasonMap { mapOpen = true }
@@ -99,6 +99,7 @@ struct PassportView: View {
             HStack(spacing: 9) {
                 HouseRing(size: 22)
                 Text("CurlPlan").font(.grotesk(19, .bold)).foregroundStyle(settings.ink)
+                DemoBadge()
             }
             Spacer()
             Button { showSettings = true } label: {
@@ -127,11 +128,12 @@ struct PassportView: View {
     }
 
     private var telemetry: some View {
-        let s = store.derivedStats()
+        let s = store.passportStats()
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     StatCell(value: "\(s.clubs)", label: "CLUBS")
+                        .accessibilityIdentifier("curlplan.stats.clubs")
                     StatCell(value: "\(s.prov)", label: "PROV")
                     StatCell(value: "\(s.games)", label: "GAMES")
                         .accessibilityIdentifier("curlplan.stats.games")
@@ -142,6 +144,7 @@ struct PassportView: View {
             } else {
                 HStack(spacing: 0) {
                     StatCell(value: "\(s.clubs)", label: "CLUBS")
+                        .accessibilityIdentifier("curlplan.stats.clubs")
                     VRule()
                     StatCell(value: "\(s.prov)", label: "PROV")
                     VRule()
@@ -268,6 +271,10 @@ struct SeasonMap: View {
     let onOpen: () -> Void
 
     private var mapMeta: String {
+        if store.isDemo {
+            let clubs = store.passportStats().clubs
+            return "\(clubs) \(clubs == 1 ? "CLUB" : "CLUBS") · SAMPLE SEASON"
+        }
         let n = store.visitedStops().count
         return "\(n) \(n == 1 ? "VISIT LOCATION" : "VISIT LOCATIONS") LOGGED"
     }

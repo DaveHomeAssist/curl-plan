@@ -996,6 +996,7 @@ private struct OnboardingClubCard: View {
         .accessibilityLabel("\(club.name), home ice, \(club.city), \(club.state)")
         .accessibilityAddTraits(.isSelected)
         .accessibilityHint("Clears the home club")
+        .accessibilityIdentifier("curlplan.onboarding.selected")
     }
 }
 

@@ -196,6 +196,83 @@ struct SeasonMapStats: Equatable {
     let met: Int
 }
 
+/// The season map's filter, route and framing rules, kept out of the view so they can be tested.
+enum SeasonMapRules {
+    enum Filter: String, CaseIterable { case all, wins, people, home }
+    enum RouteMode: String, CaseIterable {
+        case order, home, off
+        var label: String { self == .order ? "Travel order" : self == .home ? "From home" : "Off" }
+        var next: RouteMode { self == .order ? .home : self == .home ? .off : .order }
+    }
+
+    static func matches(_ stop: Stop, filter: Filter, query: String, homeID: String?) -> Bool {
+        switch filter {
+        case .all: break
+        case .wins: guard Store.recordWins(stop) else { return false }
+        case .people: guard !stop.met.isEmpty else { return false }
+        case .home: guard stop.id == homeID else { return false }
+        }
+        let hay = [stop.name, stop.club, stop.city, stop.prov].joined(separator: " ").lowercased()
+        return query.lowercased().split(whereSeparator: { $0.isWhitespace }).allSatisfy { hay.contains($0) }
+    }
+
+    /// The lines to draw between the stops that pass the filter. "From home" always starts
+    /// at home ice, even when the filter hides it.
+    static func route(_ shown: [Stop], home: Stop?, mode: RouteMode) -> [[Stop]] {
+        switch mode {
+        case .off: return []
+        case .order: return shown.count > 1 ? [shown] : []
+        case .home:
+            guard let origin = home ?? shown.first else { return [] }
+            return shown.filter { $0.id != origin.id }.map { [origin, $0] }
+        }
+    }
+
+    /// Says why the map has nothing to show for this filter and search.
+    static func emptyMessage(filter: Filter, query: String) -> String {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if q.isEmpty {
+            return filter == .wins ? "No wins recorded at your clubs yet"
+                : filter == .people ? "No one met at your clubs yet" : "No stops to show"
+        }
+        switch filter {
+        case .all: return "No clubs match “\(q)”"
+        case .wins: return "No clubs with wins match “\(q)”"
+        case .people: return "No clubs with people you met match “\(q)”"
+        case .home: return "Home ice does not match “\(q)”"
+        }
+    }
+
+    /// Space the floating controls take from each edge of the map, in points.
+    struct Insets: Equatable { var top, leading, bottom, trailing: Double }
+    /// A map rectangle in unit web Mercator: (0, 0) is the north-west corner, (1, 1) the south-east.
+    struct Frame: Equatable { let x, y, width, height: Double }
+
+    static func unit(lat: Double, lng: Double) -> (x: Double, y: Double) {
+        let s = sin(lat * .pi / 180)
+        return ((lng + 180) / 360, 0.5 - log((1 + s) / (1 - s)) / (4 * .pi))
+    }
+
+    /// The closest view that keeps every stop inside one clear band of the map. With more than
+    /// one band (beside the controls, above them), the band that allows the closest view wins.
+    static func fit(_ stops: [Stop], width: Double, height: Double, bands: [Insets]) -> Frame? {
+        guard !stops.isEmpty, width > 0, height > 0 else { return nil }
+        let pts = stops.map { unit(lat: $0.lat, lng: $0.lng) }
+        let minX = pts.map(\.x).min()!, maxX = pts.map(\.x).max()!
+        let minY = pts.map(\.y).min()!, maxY = pts.map(\.y).max()!
+        let closest = 4.0 / 360 / width   // a lone stop still shows about four degrees across
+        let fits = bands.compactMap { band -> (scale: Double, frame: Frame)? in
+            let w = width - band.leading - band.trailing, h = height - band.top - band.bottom
+            guard w > 0, h > 0 else { return nil }
+            let scale = max((maxX - minX) / w, (maxY - minY) / h, closest)
+            return (scale, Frame(x: (minX + maxX) / 2 - (band.leading + w / 2) * scale,
+                                 y: (minY + maxY) / 2 - (band.top + h / 2) * scale,
+                                 width: width * scale, height: height * scale))
+        }
+        return fits.min { $0.scale < $1.scale }?.frame
+    }
+}
+
 struct EventPlanning: Codable, Hashable {
     var format = ""
     var entry = ""
@@ -789,6 +866,8 @@ final class Store: ObservableObject {
             let ra = Store.monthRank(a.element), rb = Store.monthRank(b.element)
             return ra == rb ? a.offset < b.offset : ra < rb
         }.forEach { add($0.element) }
+        // Directory clubs logged in the demo join the sample season, as they do on the Passport.
+        visitedStops().map(\.stop).sorted { firstVisitAt($0.id) < firstVisitAt($1.id) }.forEach(add)
         return list
     }
 
@@ -834,13 +913,13 @@ final class Store: ObservableObject {
 
     /// Passport WIN cell: an em dash until a result is logged.
     func passportWinLabel(_ stats: MeStats? = nil) -> String {
-        let s = stats ?? derivedStats()
+        let s = stats ?? passportStats()
         return s.games > 0 ? "\(s.win)%" : "—"
     }
 
     /// Italic accent phrase after "On the ice, ". Coast-to-coast waits until two clubs.
     func passportHeadlineAccent(_ stats: MeStats? = nil) -> String {
-        let clubs = (stats ?? derivedStats()).clubs
+        let clubs = (stats ?? passportStats()).clubs
         if clubs <= 0 { return "this season" }
         if clubs == 1 { return "first club" }
         return "coast to coast"
@@ -911,6 +990,20 @@ final class Store: ObservableObject {
         let wins = results.filter { $0.res == "WIN" }.count
         let win = games > 0 ? Int((Double(wins) * 100 / Double(games)).rounded()) : 0
         return MeStats(clubs: visitedIds.count, prov: provs.count, games: games, win: win)
+    }
+
+    /// The Passport's totals. A real season counts only what the user logged. The demo shows its
+    /// sample season plus anything logged in it, from the same stops as the map, so the two agree.
+    func passportStats() -> MeStats {
+        guard isDemo else { return derivedStats() }
+        let list = mapStops(), map = seasonMapStats(list)
+        let sample = list.flatMap(\.games)
+        // Screenshot results restate sample games, so they are not counted again.
+        let logged = state.posts.filter { $0.kind == .result && !$0.id.hasPrefix(Store.screenshotPostPrefix) }
+        let games = sample.count + logged.count
+        let wins = sample.filter { $0.res == "W" }.count + logged.filter { $0.res == "WIN" }.count
+        return MeStats(clubs: map.clubs, prov: map.regions, games: games,
+                       win: games > 0 ? Int((Double(wins) * 100 / Double(games)).rounded()) : 0)
     }
 
     /// Stops the user has actually logged a visit at, newest visit first.
@@ -1305,6 +1398,7 @@ final class Store: ObservableObject {
     /// Screenshot runs pass this argument. A normal launch never does, so a fresh
     /// demo still starts with an empty device log.
     static let screenshotSeasonArgument = "--screenshot-season"
+    static let screenshotPostPrefix = "shot-"
 
     func exploreDemo() {
         backendIdentity = nil

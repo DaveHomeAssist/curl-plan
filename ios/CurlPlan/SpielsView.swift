@@ -9,6 +9,7 @@ struct SpielsView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Spiels").font(.serif(28)).foregroundStyle(settings.ink)
+                DemoBadge()
                 Spacer()
                 Button { showingNew = true } label: {
                     Image(systemName: "plus")

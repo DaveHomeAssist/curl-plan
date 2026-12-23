@@ -45,6 +45,8 @@ const CAPABILITIES = [
   { name: "Generated club directory",         web: ["var CLUB_DIRECTORY", "function searchClubs("], ios: ["static let directory: [DirectoryClub]", "static func search("] },
   { name: "Season map (filters, route, stop sheet)", web: ["function viewMap(", "function mapStopVisible(", "function mapRouteSVG(", "function mapStopSheet(", "function mapStops("],
     ios: ["struct SeasonMapView", "enum Filter", "enum RouteMode", "func stopSheet(", "func mapStops("] },
+  { name: "Demo totals match the map, demo badge", web: ["function passportStats(", "function demoBadge("], ios: ["func passportStats(", "struct DemoBadge"] },
+  { name: "Season map empty states and filtered route", web: ["function mapEmptyMessage(", 'data-action="map-reset"'], ios: ["static func emptyMessage(", "curlplan.map.empty.reset"] },
   { name: "Club page tabs + club follow",     web: ["function clubTabs(", '"community"', "function isFollowingClub(", "function clubReviews("],
     ios: ["enum ClubTab", "case overview, ice, community", "func isFollowingClub(", "func clubReviews("] },
   { name: "Club share payload + web fallback", web: ["function clubSharePayload(", "function clubShareURL(", "Share club link"],

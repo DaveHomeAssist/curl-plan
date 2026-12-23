@@ -223,6 +223,25 @@ struct Eyebrow: View {
     }
 }
 
+/// Marks every main screen of the sample season, so demo records are never taken for the user's own.
+struct DemoBadge: View {
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var store: Store
+    var body: some View {
+        if store.isDemo {
+            Text("DEMO")
+                .font(.mono(11, .semibold)).tracking(1)
+                .foregroundStyle(settings.onAccent)
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(settings.accent, in: Capsule())
+                .fixedSize()
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .accessibilityLabel("Demo season")
+                .accessibilityIdentifier("curlplan.demo.badge")
+        }
+    }
+}
+
 struct SectionHeader: View {
     @EnvironmentObject var settings: AppSettings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
