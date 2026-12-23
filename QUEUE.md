@@ -126,11 +126,11 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `notes:` Landed on `main` at `ee65d32` and `b33e6a3` (very large text). Empty message with Show all, route and Timeline follow the filter, first view keeps pins clear of the controls. Tests: `testSeasonMapFitEmptyStatesAndTimeline` at standard, accessibility XL and accessibility XXXL text and on iPad, `testLocalSeasonMapEmptyFilters`. Verify, Security and Pages green on `main`; live web app matches `index.html`. Left over: at the largest text sizes the "Sample stop" label is cut off at the left edge and covers nearby pins.
 
 - [ ] **Q-012** — Audit #11–#14 (P2): Onboarding visuals, club hero, form/sheet polish, copy ("Ded." → "Dedicated")
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:mickey`
+  - `claimed_at:` `2026-12-22T22:55:28-05:00`
+  - `lease_until:` `2026-12-23T00:55:28-05:00`
+  - `branch_or_pr:` `feat/q012-p2-polish`
   - `done_when:` P2 items (Discard draft on empty forms, text-area tap target, ice-read Curl field, "Ded." → "Dedicated", onboarding/hero polish) are fixed or any remaining P2s are documented with file/line refs.
   - `notes:` Runs after P1 items Q-006..Q-011.
 
@@ -141,7 +141,7 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` Each P0/P1 fix in Phase 3 has a matching UI test in `CurlPlanJourneyUITests` (with `CURLPLAN_ACCOUNT_BACKEND_URL=off`).
-  - `notes:` Depends on Q-006..Q-011 (all done). Full native run on iPhone 18 Pro, 2026-12-22: eight older journeys fail, and fail the same way on `da2b860`, so they are not regressions: `testBackupExportAndImportControls`, `testDemoGateAndAccountLimitsOnDevice`, `testDetailLinksResumeAndMessageClose`, `testEventScreenflowOrientationsAndLargeType`, `testIceReadingDateAndSheetRecovery`, `testOwnedNoteCorrectionAndDraftRecovery`, `testRosterContactAvailabilityLifecycle`, `testUnfollowChangesFollowingFeed`. Most look for old wording or iPad-only layouts.
+  - `notes:` Depends on Q-006..Q-011 (all done). Full native run on iPhone 18 Pro, 2026-12-22: eight older journeys fail. All eight also fail on `da2b860`, so they are not regressions: `testBackupExportAndImportControls`, `testDemoGateAndAccountLimitsOnDevice`, `testDetailLinksResumeAndMessageClose`, `testEventScreenflowOrientationsAndLargeType`, `testIceReadingDateAndSheetRecovery`, `testOwnedNoteCorrectionAndDraftRecovery`, `testRosterContactAvailabilityLifecycle`, `testUnfollowChangesFollowingFeed`. Most look for old wording or iPad-only layouts.
 
 ---
 
