@@ -6,10 +6,10 @@ Cross-agent task claiming for Grok Bot, Codex, and Claude:
 2. **Pick a task:** Choose the highest-priority `open` task whose dependencies are `done`. Reclaim a `claimed` task only if `lease_until` is expired by >15m and its branch/PR has no commits in 30m.
 3. **Claim & push:** Set `status: claimed`, `claimed_by: <agent>:<host-or-bot>`, `claimed_at`, and `lease_until` (+2h). Commit `queue: claim Q-XXX (<agent>)` and push to `main`. On conflict, rebase and pick the next `open` task—never force-push or overwrite an active claim.
 4. **Execute & close:** Work on a feature branch/PR, run repo verification checks, merge when green, then mark `[x]` / `status: done` with `branch_or_pr` and verification proof in `notes:` (`queue: complete Q-XXX (<agent>)`).
-5. **Standing guardrails:** Park any task needing spending, destructive deletions, external sends, Notion writes, TestFlight/App Store submission, `Info.plist`/public hosting changes, live accounts, or machine permission changes as `status: blocked`.
+5. **Standing guardrails:** Park any task needing spending, destructive deletions, external sends, TestFlight/App Store submission, `Info.plist`/public hosting changes, live accounts, or machine permission changes as `status: blocked`. Notion writes are allowed.
 
 ## Standing Holds (Updated Dec 22, 2026)
-- **Active holds (`blocked`):** TestFlight/App Store steps, `Info.plist`/public hosting changes, live accounts, machine permission changes, spending, destructive deletions, external sends, and Notion writes remain parked as `blocked`.
+- **Active holds (`blocked`):** TestFlight/App Store steps, `Info.plist`/public hosting changes, live accounts, machine permission changes, spending, destructive deletions, and external sends remain parked as `blocked`.
 - **Unblocked (Dec 22, 2026):** Code changes, tests, PR merges, and queue claims on `DaveHomeAssist/curl-plan` are active.
 - **Local simulator verification:** iOS Simulator runs on Mickey wait for local machine headroom.
 - **Privacy rule:** Keep all public repo files, sample data, and screenshots strictly fake/anonymous—never include personal or family details.
