@@ -1,5 +1,7 @@
 # CurlPlan 2-Week Queue (Dec 21, 2026 – Jan 4, 2027)
 
+> **One task list:** `DB | Agent Work Queue` in Dave's Notion is the task list for every agent, and its page holds the full rules. This file is this repo's claim lock and working copy of those rows. Claim here first by push, then set the matching row (Queue Key `curl-plan/Q-001`) to agree. Every new task gets a row too. Close both in the same session, with the date, the result and a commit or PR link. If the two disagree, check git and the PR, then correct both. If you cannot write to Notion, update this file and say so in your report.
+
 ## How to Claim
 Cross-agent task claiming for Grok Bot, Codex, and Claude:
 1. **Sync first:** `git fetch origin && git pull --rebase origin main`.

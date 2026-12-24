@@ -4,7 +4,7 @@
 
 ## Task Queue
 
-Active cross-agent work lives in [QUEUE.md](QUEUE.md) on `main`. Claim an `open` task via git commit+push (`queue: claim Q-XXX (<agent>)`) before starting work, and follow its "How to Claim" rules.
+Active cross-agent work lives in [QUEUE.md](QUEUE.md) on `main`. Claim an `open` task via git commit+push (`queue: claim Q-XXX (<agent>)`) before starting work, and follow its "How to Claim" rules. Each task is also a row in `DB | Agent Work Queue` in Dave's Notion, the one task list for every agent: add, claim and close the row to match, with the date, the result and a commit or PR link.
 
 ## Engineering policy
 
